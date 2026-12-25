@@ -1,0 +1,232 @@
+"""Liest die Sensoren, führt das Ledger und informiert die Entitäten."""
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timedelta
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .calc import EPS, Ledger, efficiency_split
+from .const import (
+    CONF_BATT_CHARGE_ENTITY,
+    CONF_BATT_DISCHARGE_ENTITY,
+    CONF_BATT_ENTITY,
+    CONF_BATT_MODE,
+    CONF_BATT_POSITIVE_IS_CHARGE,
+    CONF_CAPACITY,
+    CONF_EFFICIENCY,
+    CONF_FEED_IN_ENTITY,
+    CONF_FEED_IN_FIXED,
+    CONF_GRID_ENTITY,
+    CONF_GRID_IMPORT_ENTITY,
+    CONF_GRID_MODE,
+    CONF_GRID_POSITIVE_IS_IMPORT,
+    CONF_INITIAL_PRICE,
+    CONF_PRICE_ENTITY,
+    CONF_SOC_ENTITY,
+    DEFAULT_EFFICIENCY,
+    DEFAULT_FEED_IN,
+    DOMAIN,
+    MAX_GAP_SECONDS,
+    MODE_COMBINED,
+    TICK_SECONDS,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+POWER_KW = {"W": 0.001, "kW": 1.0, "MW": 1000.0}
+ENERGY_KWH = {"Wh": 0.001, "kWh": 1.0, "MWh": 1000.0}
+
+
+def signal(entry_id: str) -> str:
+    return f"{DOMAIN}_update_{entry_id}"
+
+
+def _state_float(hass: HomeAssistant, entity_id: str | None) -> tuple[float, str | None] | None:
+    if not entity_id:
+        return None
+    st = hass.states.get(entity_id)
+    if st is None or st.state in ("unknown", "unavailable", ""):
+        return None
+    try:
+        return float(st.state), st.attributes.get("unit_of_measurement")
+    except ValueError:
+        return None
+
+
+def _price_eur(hass: HomeAssistant, entity_id: str | None) -> float | None:
+    """Preis-Sensor in EUR/kWh; Cent-Einheiten werden umgerechnet."""
+    res = _state_float(hass, entity_id)
+    if res is None:
+        return None
+    val, unit = res
+    if unit and ("ct" in unit.lower() or "cent" in unit.lower()):
+        return val / 100
+    return val
+
+
+class FlowReader:
+    """Wandelt einen Leistungs- oder Energiesensor in kWh je Intervall um.
+
+    Gibt (positiv, negativ) zurück, beide als nicht-negative kWh. ``sign`` dreht
+    das Vorzeichen eines kombinierten Sensors.
+    """
+
+    def __init__(self, entity_id: str, sign: float = 1.0) -> None:
+        self.entity_id = entity_id
+        self.sign = sign
+        self._prev_t: datetime | None = None
+        self._prev_p: float | None = None  # kW (signiert)
+        self._prev_e: float | None = None  # kWh Zählerstand
+
+    def read(self, hass: HomeAssistant, now: datetime) -> tuple[float, float] | None:
+        res = _state_float(hass, self.entity_id)
+        if res is None:
+            return None
+        val, unit = res
+        if unit in POWER_KW:
+            p = val * POWER_KW[unit] * self.sign
+            out: tuple[float, float] | None = (0.0, 0.0)
+            if self._prev_t is not None and self._prev_p is not None:
+                dt = (now - self._prev_t).total_seconds()
+                if 0 < dt <= MAX_GAP_SECONDS:
+                    h = dt / 3600
+                    pos = (max(self._prev_p, 0) + max(p, 0)) / 2 * h
+                    neg = (max(-self._prev_p, 0) + max(-p, 0)) / 2 * h
+                    out = (pos, neg)
+            self._prev_t, self._prev_p = now, p
+            return out
+        if unit in ENERGY_KWH:
+            e = val * ENERGY_KWH[unit]
+            out = (0.0, 0.0)
+            if self._prev_e is not None and e >= self._prev_e:
+                out = (e - self._prev_e, 0.0)
+            self._prev_e = e
+            return out
+        _LOGGER.warning(
+            "%s: Einheit %s wird nicht unterstützt (W, kW, MW, Wh, kWh, MWh)",
+            self.entity_id,
+            unit,
+        )
+        return None
+
+
+class Tracker:
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self.hass = hass
+        self.entry = entry
+        self.cfg: dict[str, Any] = {**entry.data, **entry.options}
+        self.ledger = Ledger()
+        self._store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
+        self._unsub = None
+        self.price: float | None = None  # zuletzt bekannter Bezugspreis EUR/kWh
+        self.feed_in: float = float(self.cfg.get(CONF_FEED_IN_FIXED, DEFAULT_FEED_IN))
+        self.eta = efficiency_split(float(self.cfg.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY)) / 100)
+
+        c = self.cfg
+        if c.get(CONF_GRID_MODE) == MODE_COMBINED:
+            sign = 1.0 if c.get(CONF_GRID_POSITIVE_IS_IMPORT, True) else -1.0
+            self.grid = FlowReader(c[CONF_GRID_ENTITY], sign)
+        else:
+            self.grid = FlowReader(c[CONF_GRID_IMPORT_ENTITY])
+        if c.get(CONF_BATT_MODE) == MODE_COMBINED:
+            sign = 1.0 if c.get(CONF_BATT_POSITIVE_IS_CHARGE, True) else -1.0
+            self.batt = FlowReader(c[CONF_BATT_ENTITY], sign)
+            self.batt_charge = self.batt_discharge = None
+        else:
+            self.batt = None
+            self.batt_charge = FlowReader(c[CONF_BATT_CHARGE_ENTITY])
+            self.batt_discharge = FlowReader(c[CONF_BATT_DISCHARGE_ENTITY])
+
+    # ---------------------------------------------------------------- Lifecycle
+    async def async_load(self) -> None:
+        data = await self._store.async_load()
+        self.ledger = Ledger.from_dict(data)
+
+    def start(self) -> None:
+        self._unsub = async_track_time_interval(
+            self.hass, self._tick, timedelta(seconds=TICK_SECONDS)
+        )
+
+    async def async_stop(self) -> None:
+        if self._unsub:
+            self._unsub()
+            self._unsub = None
+        await self._store.async_save(self.ledger.to_dict())
+
+    # ---------------------------------------------------------------- Tick
+    def _refresh_prices(self) -> None:
+        price = _price_eur(self.hass, self.cfg.get(CONF_PRICE_ENTITY))
+        if price is not None:
+            self.price = price
+        fi = _price_eur(self.hass, self.cfg.get(CONF_FEED_IN_ENTITY))
+        self.feed_in = fi if fi is not None else float(
+            self.cfg.get(CONF_FEED_IN_FIXED, DEFAULT_FEED_IN)
+        )
+
+    async def _tick(self, now: datetime | None = None) -> None:
+        now = now or dt_util.utcnow()
+        self._refresh_prices()
+
+        grid = self.grid.read(self.hass, now)
+        if self.batt is not None:
+            b = self.batt.read(self.hass, now)
+            charge, discharge = (b if b else (None, None))
+        else:
+            c = self.batt_charge.read(self.hass, now)
+            d = self.batt_discharge.read(self.hass, now)
+            charge = c[0] if c else None
+            discharge = d[0] if d else None
+
+        if self.price is None:
+            return  # ohne Preis keine Bewertung
+        led = self.ledger
+        if not led.initialized:
+            ini = self.cfg.get(CONF_INITIAL_PRICE)
+            led.last_avg = (float(ini) / 100) if ini not in (None, "") else self.price
+            led.initialized = True
+
+        grid_kwh = grid[0] if grid else 0.0
+        if charge and charge > EPS:
+            led.charge(charge, grid_kwh, self.price, self.feed_in, self.eta)
+        if discharge and discharge > EPS:
+            led.discharge(discharge, self.price, self.eta)
+
+        self._sync_with_soc()
+        self._store.async_delay_save(lambda: self.ledger.to_dict(), 30)
+        async_dispatcher_send(self.hass, signal(self.entry.entry_id))
+
+    def _sync_with_soc(self) -> None:
+        soc = _state_float(self.hass, self.cfg.get(CONF_SOC_ENTITY))
+        cap = self.cfg.get(CONF_CAPACITY)
+        if soc is None or not cap:
+            return
+        target = soc[0] / 100 * float(cap)
+        self.ledger.sync(target, self.ledger.last_avg or (self.price or 0.0), 0.2)
+
+    # ---------------------------------------------------------------- Werte
+    def values(self) -> dict[str, float]:
+        led = self.ledger
+        return {
+            "avg_price": round(led.avg_price * 100, 2),
+            "stored": round(led.stored, 3),
+            "value": round(led.value, 4),
+            "cost_out": round(led.cost_out, 4),
+            "worth_out": round(led.worth_out, 4),
+            "saving": round(led.saving, 4),
+            "charged_grid": round(led.charged_grid, 3),
+            "charged_pv": round(led.charged_pv, 3),
+            "discharged": round(led.discharged, 3),
+            "avg_in_grid": round(
+                (led.cost_in_grid / led.charged_grid * 100) if led.charged_grid > EPS else 0.0, 2
+            ),
+            "avg_out": round(
+                (led.worth_out / led.discharged * 100) if led.discharged > EPS else 0.0, 2
+            ),
+        }

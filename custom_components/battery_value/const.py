@@ -1,0 +1,30 @@
+"""Konstanten für Battery Value."""
+DOMAIN = "battery_value"
+
+CONF_PRICE_ENTITY = "price_entity"
+
+CONF_GRID_MODE = "grid_mode"  # combined | separate
+CONF_GRID_ENTITY = "grid_entity"  # kombinierter Sensor (mit Vorzeichen)
+CONF_GRID_POSITIVE_IS_IMPORT = "grid_positive_is_import"
+CONF_GRID_IMPORT_ENTITY = "grid_import_entity"  # getrennter Bezugs-Sensor
+
+CONF_BATT_MODE = "batt_mode"  # combined | separate
+CONF_BATT_ENTITY = "batt_entity"
+CONF_BATT_POSITIVE_IS_CHARGE = "batt_positive_is_charge"
+CONF_BATT_CHARGE_ENTITY = "batt_charge_entity"
+CONF_BATT_DISCHARGE_ENTITY = "batt_discharge_entity"
+
+CONF_FEED_IN_FIXED = "feed_in_fixed"  # EUR/kWh
+CONF_FEED_IN_ENTITY = "feed_in_entity"
+CONF_EFFICIENCY = "efficiency"  # Round-Trip in %
+CONF_CAPACITY = "capacity_kwh"
+CONF_SOC_ENTITY = "soc_entity"
+CONF_INITIAL_PRICE = "initial_price_ct"  # ct/kWh
+
+MODE_COMBINED = "combined"
+MODE_SEPARATE = "separate"
+
+DEFAULT_FEED_IN = 0.08
+DEFAULT_EFFICIENCY = 92.0
+TICK_SECONDS = 30
+MAX_GAP_SECONDS = 600  # größere Lücken bei Leistungssensoren werden nicht integriert

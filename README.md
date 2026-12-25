@@ -1,0 +1,76 @@
+# Battery Value – Wert der gespeicherten Batterieenergie
+
+Home-Assistant-Integration (HACS-Custom-Integration, Einrichtung komplett per Dialog).
+Sie führt für einen Heimspeicher Buch wie ein Lager mit gleitendem Durchschnittspreis:
+
+* **Laden aus dem Netz** erhöht den Speicherwert um *kWh × aktueller Strompreis*.
+* **Laden aus PV** wird mit der **Einspeisevergütung** bewertet (entgangener Erlös).
+* **Entladen** entnimmt Energie zum aktuellen Durchschnittspreis (= Kosten) und bewertet sie
+  mit dem **aktuellen Bezugspreis** (= Gegenwert, vermiedener Netzbezug). Die Differenz ist die **Ersparnis**.
+* Verluste werden über den Wirkungsgrad eingerechnet; sie erhöhen den Preis je gespeicherter kWh.
+
+## Installation
+
+1. HACS → ⋮ → Benutzerdefinierte Repositories → `https://github.com/aussendorf/ha-battery-value`, Kategorie *Integration*.
+   Danach „Battery Value“ in HACS suchen und herunterladen
+   (oder den Ordner `custom_components/battery_value` manuell nach `<config>/custom_components/` kopieren).
+2. Home Assistant neu starten.
+3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Battery Value**.
+
+## Einrichtung
+
+| Schritt | Angabe |
+|---|---|
+| Strompreis | Sensor mit dem aktuellen Bezugspreis (EUR/kWh oder ct/kWh, z. B. Tibber, Tibber-Prices, Awattar) |
+| Netz | **ein kombinierter Sensor** mit Vorzeichen (W/kW) und Angabe, ob positiv = Bezug ist, **oder** ein Netzbezug-Sensor (Leistung W/kW oder Zähler kWh) |
+| Batterie | **ein kombinierter Leistungssensor** mit Vorzeichen (positiv = Laden oder umgekehrt), **oder** getrennte Lade-/Entlade-Sensoren (Leistung W/kW oder Zähler kWh) |
+| Einspeisevergütung | fester Wert in EUR/kWh, optional ein Sensor (überschreibt den festen Wert) |
+| Wirkungsgrad | Round-Trip (Laden + Entladen), Standard 92 % |
+| Kapazität + SOC-Sensor | optional; gleicht den berechneten Speicherinhalt laufend an den SOC an, der Durchschnittspreis bleibt erhalten |
+| Startpreis | optional; Preis des anfangs vorhandenen Speicherinhalts (sonst aktueller Preis) |
+
+Alle Angaben lassen sich später über *Konfigurieren* ändern.
+
+## Sensoren
+
+| Sensor | Bedeutung |
+|---|---|
+| Durchschnittspreis Speicherinhalt | ct/kWh der aktuell gespeicherten Energie |
+| Gespeicherte Energie (berechnet) | kWh intern |
+| Wert Speicherinhalt | EUR |
+| Gegenwert Entladung | EUR, kumuliert |
+| Kosten Entladung | EUR, kumuliert |
+| Ersparnis durch Batterie | EUR, kumuliert (Gegenwert − Kosten) |
+| Geladen aus Netz / aus PV / Entladen | kWh, kumuliert |
+| Durchschnittlicher Netzladepreis / Entladewert | ct/kWh, kumuliert |
+
+Die kumulierten Sensoren haben `state_class` `total`/`total_increasing` und erscheinen damit in den
+Langzeitstatistiken. Tages-/Monats-/Jahreswerte erhält man mit dem Helfer **Verbrauchszähler (utility_meter)**
+auf *Ersparnis durch Batterie*, *Gegenwert* oder *Kosten*.
+
+## Genauigkeit und Grenzen
+
+* Netz- und PV-Anteil des Ladens werden aus dem Netzbezug im selben Intervall abgeleitet:
+  Netzanteil = min(Ladeenergie, Netzbezug). Hausverbrauch am Netz zählt nicht mit, solange die Batterie
+  nicht weniger lädt als bezogen wird. Bei gleichzeitigem Hausverbrauch und PV-Teilladung ist das eine Näherung.
+* Kombinierte Sensoren müssen **Leistungssensoren** sein (Zähler haben kein Vorzeichen). Bei Zählern bitte
+  getrennte Sensoren wählen.
+* Die Berechnung läuft alle 30 s. Lücken von mehr als 10 min bei Leistungssensoren werden nicht integriert.
+* Bei negativen Preisen sinkt der Speicherwert (man wird fürs Laden bezahlt).
+* Der Gegenwert nutzt den Bezugspreis zum Zeitpunkt der Entladung; Netzentgelte und Steuern müssen im
+  Preis-Sensor enthalten sein, wenn sie mitzählen sollen.
+
+---
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).
+
+# English summary
+
+Tracks the weighted-average cost of the energy stored in a home battery (grid charge at spot price,
+PV charge at feed-in tariff, losses via efficiency) and the value of discharged energy (import price
+at discharge time). Creates sensors for average price, stored value, discharge cost / value / savings
+and charged / discharged energy. Configure everything in the UI: price sensor, grid sensor (signed or
+import only), battery sensor (signed or separate charge/discharge; power or energy counters),
+feed-in tariff (fixed or sensor), efficiency, optional capacity + SOC sensor.

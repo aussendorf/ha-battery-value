@@ -1,0 +1,171 @@
+{
+  "config": {
+    "step": {
+      "sensors": {
+        "title": "Sensors",
+        "description": "Price sensor and kind of grid and battery sensors. Each can be one signed combined sensor or separate sensors.",
+        "data": {
+          "price_entity": "Electricity price sensor (import, EUR/kWh)",
+          "grid_mode": "Grid sensor",
+          "batt_mode": "Battery sensor"
+        }
+      },
+      "grid_combined": {
+        "title": "Grid (combined sensor)",
+        "description": "Power or energy sensor. Sign convention below.",
+        "data": {
+          "grid_entity": "Grid sensor (W/kW)",
+          "grid_positive_is_import": "Positive values mean grid import"
+        }
+      },
+      "grid_separate": {
+        "title": "Grid (separate sensors)",
+        "description": "Only grid import is needed (power W/kW or counter kWh).",
+        "data": {
+          "grid_import_entity": "Grid import sensor"
+        }
+      },
+      "battery_combined": {
+        "title": "Battery (combined sensor)",
+        "description": "Signed power sensor.",
+        "data": {
+          "batt_entity": "Battery power (W/kW)",
+          "batt_positive_is_charge": "Positive values mean charging"
+        }
+      },
+      "battery_separate": {
+        "title": "Battery (separate sensors)",
+        "description": "Power (W/kW) or energy counters (kWh) for charging and discharging.",
+        "data": {
+          "batt_charge_entity": "Charge sensor",
+          "batt_discharge_entity": "Discharge sensor"
+        }
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "PV charging is valued at the feed-in tariff (lost revenue). With capacity and SOC sensor the stored energy is kept in sync automatically.",
+        "data": {
+          "feed_in_fixed": "Feed-in tariff (fixed)",
+          "feed_in_entity": "Feed-in tariff (sensor, overrides fixed value)",
+          "efficiency": "Round-trip efficiency",
+          "capacity_kwh": "Battery capacity (optional)",
+          "soc_entity": "SOC sensor in % (optional)",
+          "initial_price_ct": "Initial price of stored energy (optional)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Battery Value is already set up."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "combined": "One combined signed sensor",
+        "separate": "Separate sensors"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "avg_price": {
+        "name": "Average price of stored energy"
+      },
+      "stored": {
+        "name": "Stored energy (calculated)"
+      },
+      "value": {
+        "name": "Value of stored energy"
+      },
+      "worth_out": {
+        "name": "Value of discharged energy"
+      },
+      "cost_out": {
+        "name": "Cost of discharged energy"
+      },
+      "saving": {
+        "name": "Savings from battery"
+      },
+      "charged_grid": {
+        "name": "Charged from grid"
+      },
+      "charged_pv": {
+        "name": "Charged from PV"
+      },
+      "discharged": {
+        "name": "Discharged"
+      },
+      "avg_in_grid": {
+        "name": "Average grid charging price"
+      },
+      "avg_out": {
+        "name": "Average discharge value"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "sensors": {
+        "title": "Sensors",
+        "description": "Price sensor and kind of grid and battery sensors. Each can be one signed combined sensor or separate sensors.",
+        "data": {
+          "price_entity": "Electricity price sensor (import, EUR/kWh)",
+          "grid_mode": "Grid sensor",
+          "batt_mode": "Battery sensor"
+        }
+      },
+      "grid_combined": {
+        "title": "Grid (combined sensor)",
+        "description": "Power or energy sensor. Sign convention below.",
+        "data": {
+          "grid_entity": "Grid sensor (W/kW)",
+          "grid_positive_is_import": "Positive values mean grid import"
+        }
+      },
+      "grid_separate": {
+        "title": "Grid (separate sensors)",
+        "description": "Only grid import is needed (power W/kW or counter kWh).",
+        "data": {
+          "grid_import_entity": "Grid import sensor"
+        }
+      },
+      "battery_combined": {
+        "title": "Battery (combined sensor)",
+        "description": "Signed power sensor.",
+        "data": {
+          "batt_entity": "Battery power (W/kW)",
+          "batt_positive_is_charge": "Positive values mean charging"
+        }
+      },
+      "battery_separate": {
+        "title": "Battery (separate sensors)",
+        "description": "Power (W/kW) or energy counters (kWh) for charging and discharging.",
+        "data": {
+          "batt_charge_entity": "Charge sensor",
+          "batt_discharge_entity": "Discharge sensor"
+        }
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "PV charging is valued at the feed-in tariff (lost revenue). With capacity and SOC sensor the stored energy is kept in sync automatically.",
+        "data": {
+          "feed_in_fixed": "Feed-in tariff (fixed)",
+          "feed_in_entity": "Feed-in tariff (sensor, overrides fixed value)",
+          "efficiency": "Round-trip efficiency",
+          "capacity_kwh": "Battery capacity (optional)",
+          "soc_entity": "SOC sensor in % (optional)",
+          "initial_price_ct": "Initial price of stored energy (optional)"
+        }
+      },
+      "init": {
+        "title": "Sensors",
+        "description": "Price sensor and kind of grid and battery sensors. Each can be one signed combined sensor or separate sensors.",
+        "data": {
+          "price_entity": "Electricity price sensor (import, EUR/kWh)",
+          "grid_mode": "Grid sensor",
+          "batt_mode": "Battery sensor"
+        }
+      }
+    }
+  }
+}

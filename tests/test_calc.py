@@ -1,0 +1,79 @@
+import importlib.util
+import pathlib
+import sys
+
+p = pathlib.Path(__file__).parent.parent / "custom_components" / "battery_value" / "calc.py"
+spec = importlib.util.spec_from_file_location("calc", p)
+calc = importlib.util.module_from_spec(spec)
+sys.modules["calc"] = calc  # dataclass braucht das Modul in sys.modules
+spec.loader.exec_module(calc)
+Ledger, eff = calc.Ledger, calc.efficiency_split
+
+
+def near(a, b, tol=1e-9):
+    assert abs(a - b) < tol, (a, b)
+
+
+def test_grid_charge_then_discharge():
+    e = eff(0.92)
+    led = Ledger()
+    led.charge(1.0, 1.0, 0.15, 0.117, e)
+    near(led.stored, e)
+    near(led.value, 0.15)
+    near(led.avg_price, 0.15 / e)
+    led.discharge(0.92, 0.32, e)  # ganze Ladung wieder raus
+    near(led.stored, 0.0, 1e-9)
+    near(led.cost_out, 0.15)
+    near(led.worth_out, 0.92 * 0.32)
+    near(led.saving, 0.92 * 0.32 - 0.15)
+
+
+def test_mixed_pv_and_grid_share():
+    led = Ledger()
+    led.charge(2.0, 0.5, 0.30, 0.117, 1.0)  # 0,5 kWh Netz, 1,5 kWh PV
+    near(led.charged_grid, 0.5)
+    near(led.charged_pv, 1.5)
+    near(led.value, 0.5 * 0.30 + 1.5 * 0.117)
+
+
+def test_grid_share_capped_by_charge():
+    led = Ledger()
+    led.charge(1.0, 5.0, 0.20, 0.10, 1.0)  # Hausverbrauch am Netz zählt nicht mit
+    near(led.charged_grid, 1.0)
+    near(led.charged_pv, 0.0)
+
+
+def test_negative_price_reduces_value():
+    led = Ledger()
+    led.charge(1.0, 1.0, 0.20, 0.10, 1.0)
+    led.charge(1.0, 1.0, -0.05, 0.10, 1.0)
+    near(led.avg_price, (0.20 - 0.05) / 2)
+
+
+def test_discharge_on_empty_uses_last_avg():
+    led = Ledger()
+    led.charge(1.0, 1.0, 0.20, 0.10, 1.0)
+    led.discharge(1.0, 0.30, 1.0)
+    led.discharge(0.5, 0.30, 1.0)  # Modell leer, Messung sagt: es floss noch Energie
+    near(led.cost_out, 0.20 + 0.5 * 0.20)
+    near(led.stored, 0.0)
+
+
+def test_sync_keeps_average():
+    led = Ledger()
+    led.charge(2.0, 2.0, 0.20, 0.10, 1.0)
+    led.sync(4.0, 0.25, 0.1)
+    near(led.stored, 4.0)
+    near(led.avg_price, 0.20)  # Ø-Preis bleibt
+
+
+def test_sync_from_zero_uses_fallback():
+    led = Ledger()
+    led.sync(3.0, 0.25, 0.1)
+    near(led.value, 0.75)
+    near(led.avg_price, 0.25)
+
+
+def test_roundtrip():
+    led = Ledger.from_dict(Ledger(stored=1, value=0.2, last_avg=0.2).to_dict())
+    near(led.value, 0.2)

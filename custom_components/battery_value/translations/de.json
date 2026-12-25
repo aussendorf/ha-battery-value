@@ -1,0 +1,171 @@
+{
+  "config": {
+    "step": {
+      "sensors": {
+        "title": "Sensoren",
+        "description": "Preis-Sensor und Art der Netz- und Batterie-Sensoren. Je Messgröße kann ein kombinierter Sensor mit Vorzeichen oder getrennte Sensoren verwendet werden.",
+        "data": {
+          "price_entity": "Strompreis-Sensor (Bezug, EUR/kWh)",
+          "grid_mode": "Netz-Sensor",
+          "batt_mode": "Batterie-Sensor"
+        }
+      },
+      "grid_combined": {
+        "title": "Netz (kombinierter Sensor)",
+        "description": "Leistungs- oder Energiesensor. Mit Vorzeichen: positiv oder negativ = Bezug.",
+        "data": {
+          "grid_entity": "Netz-Sensor (W/kW)",
+          "grid_positive_is_import": "Positive Werte bedeuten Netzbezug"
+        }
+      },
+      "grid_separate": {
+        "title": "Netz (getrennte Sensoren)",
+        "description": "Nur der Netzbezug wird benötigt (Leistung W/kW oder Zähler kWh).",
+        "data": {
+          "grid_import_entity": "Netzbezug-Sensor"
+        }
+      },
+      "battery_combined": {
+        "title": "Batterie (kombinierter Sensor)",
+        "description": "Leistungssensor mit Vorzeichen.",
+        "data": {
+          "batt_entity": "Batterie-Leistung (W/kW)",
+          "batt_positive_is_charge": "Positive Werte bedeuten Laden"
+        }
+      },
+      "battery_separate": {
+        "title": "Batterie (getrennte Sensoren)",
+        "description": "Leistung (W/kW) oder Energiezähler (kWh) für Laden und Entladen.",
+        "data": {
+          "batt_charge_entity": "Lade-Sensor",
+          "batt_discharge_entity": "Entlade-Sensor"
+        }
+      },
+      "settings": {
+        "title": "Einstellungen",
+        "description": "PV-Ladung wird mit der Einspeisevergütung bewertet (entgangener Erlös). Mit Kapazität und SOC-Sensor wird der Speicherinhalt automatisch nachgeführt.",
+        "data": {
+          "feed_in_fixed": "Einspeisevergütung (fest)",
+          "feed_in_entity": "Einspeisevergütung (Sensor, überschreibt den festen Wert)",
+          "efficiency": "Wirkungsgrad Laden+Entladen",
+          "capacity_kwh": "Batteriekapazität (optional)",
+          "soc_entity": "SOC-Sensor in % (optional)",
+          "initial_price_ct": "Startpreis des Speicherinhalts (optional)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Battery Value ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "sensors": {
+        "title": "Sensoren",
+        "description": "Preis-Sensor und Art der Netz- und Batterie-Sensoren. Je Messgröße kann ein kombinierter Sensor mit Vorzeichen oder getrennte Sensoren verwendet werden.",
+        "data": {
+          "price_entity": "Strompreis-Sensor (Bezug, EUR/kWh)",
+          "grid_mode": "Netz-Sensor",
+          "batt_mode": "Batterie-Sensor"
+        }
+      },
+      "grid_combined": {
+        "title": "Netz (kombinierter Sensor)",
+        "description": "Leistungs- oder Energiesensor. Mit Vorzeichen: positiv oder negativ = Bezug.",
+        "data": {
+          "grid_entity": "Netz-Sensor (W/kW)",
+          "grid_positive_is_import": "Positive Werte bedeuten Netzbezug"
+        }
+      },
+      "grid_separate": {
+        "title": "Netz (getrennte Sensoren)",
+        "description": "Nur der Netzbezug wird benötigt (Leistung W/kW oder Zähler kWh).",
+        "data": {
+          "grid_import_entity": "Netzbezug-Sensor"
+        }
+      },
+      "battery_combined": {
+        "title": "Batterie (kombinierter Sensor)",
+        "description": "Leistungssensor mit Vorzeichen.",
+        "data": {
+          "batt_entity": "Batterie-Leistung (W/kW)",
+          "batt_positive_is_charge": "Positive Werte bedeuten Laden"
+        }
+      },
+      "battery_separate": {
+        "title": "Batterie (getrennte Sensoren)",
+        "description": "Leistung (W/kW) oder Energiezähler (kWh) für Laden und Entladen.",
+        "data": {
+          "batt_charge_entity": "Lade-Sensor",
+          "batt_discharge_entity": "Entlade-Sensor"
+        }
+      },
+      "settings": {
+        "title": "Einstellungen",
+        "description": "PV-Ladung wird mit der Einspeisevergütung bewertet (entgangener Erlös). Mit Kapazität und SOC-Sensor wird der Speicherinhalt automatisch nachgeführt.",
+        "data": {
+          "feed_in_fixed": "Einspeisevergütung (fest)",
+          "feed_in_entity": "Einspeisevergütung (Sensor, überschreibt den festen Wert)",
+          "efficiency": "Wirkungsgrad Laden+Entladen",
+          "capacity_kwh": "Batteriekapazität (optional)",
+          "soc_entity": "SOC-Sensor in % (optional)",
+          "initial_price_ct": "Startpreis des Speicherinhalts (optional)"
+        }
+      },
+      "init": {
+        "title": "Sensoren",
+        "description": "Preis-Sensor und Art der Netz- und Batterie-Sensoren. Je Messgröße kann ein kombinierter Sensor mit Vorzeichen oder getrennte Sensoren verwendet werden.",
+        "data": {
+          "price_entity": "Strompreis-Sensor (Bezug, EUR/kWh)",
+          "grid_mode": "Netz-Sensor",
+          "batt_mode": "Batterie-Sensor"
+        }
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "combined": "Ein kombinierter Sensor mit Vorzeichen",
+        "separate": "Getrennte Sensoren"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "avg_price": {
+        "name": "Durchschnittspreis Speicherinhalt"
+      },
+      "stored": {
+        "name": "Gespeicherte Energie (berechnet)"
+      },
+      "value": {
+        "name": "Wert Speicherinhalt"
+      },
+      "worth_out": {
+        "name": "Gegenwert Entladung"
+      },
+      "cost_out": {
+        "name": "Kosten Entladung"
+      },
+      "saving": {
+        "name": "Ersparnis durch Batterie"
+      },
+      "charged_grid": {
+        "name": "Geladen aus Netz"
+      },
+      "charged_pv": {
+        "name": "Geladen aus PV"
+      },
+      "discharged": {
+        "name": "Entladen"
+      },
+      "avg_in_grid": {
+        "name": "Durchschnittlicher Netzladepreis"
+      },
+      "avg_out": {
+        "name": "Durchschnittlicher Entladewert"
+      }
+    }
+  }
+}
