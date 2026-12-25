@@ -13,7 +13,9 @@ _cc = pathlib.Path(_p.__file__).parent / "testing_config" / "custom_components"
 _cc.mkdir(exist_ok=True)
 _link = _cc / "battery_value"
 _src = pathlib.Path(__file__).parent.parent / "custom_components" / "battery_value"
-if not _link.exists():
+if _link.is_symlink() and pathlib.Path(os.readlink(_link)) != _src:
+    _link.unlink()
+if not _link.is_symlink():
     os.symlink(_src, _link)
 
 

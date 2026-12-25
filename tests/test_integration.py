@@ -121,3 +121,25 @@ async def test_options_flow_and_reload(hass: HomeAssistant):
     assert r["type"] == FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options["grid_positive_is_import"] is False
+
+
+async def test_period_sensors_exist_and_count(hass: HomeAssistant):
+    entry = await _setup(hass, batt_mode="separate", grid_mode="separate")
+    tr = entry.runtime_data
+    now = dt_util.utcnow()
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "kWh"})
+    await tr._tick(now)
+    hass.states.async_set("sensor.grid", "1.0", {"unit_of_measurement": "kWh"})
+    hass.states.async_set("sensor.charge", "1.0", {"unit_of_measurement": "kWh"})
+    await tr._tick(now + timedelta(seconds=30))
+    hass.states.async_set("sensor.price", "0.40", {"unit_of_measurement": "EUR/kWh"})
+    hass.states.async_set("sensor.discharge", "1.0", {"unit_of_measurement": "kWh"})
+    await tr._tick(now + timedelta(seconds=60))
+    await hass.async_block_till_done()
+    v = tr.values()
+    assert v["discharged_day"] == v["discharged_month"] == v["discharged_year"] == 1.0
+    assert v["saving_day"] > 0.09
+    st = hass.states.get("sensor.battery_value_savings_today")
+    assert st is not None and float(st.state) > 0.09
+    assert st.attributes["last_reset"]
+    assert hass.states.get("sensor.battery_value_value_of_discharged_energy_this_year") is not None

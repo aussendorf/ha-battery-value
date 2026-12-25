@@ -43,10 +43,28 @@ Alle Angaben lassen sich später über *Konfigurieren* ändern.
 | Ersparnis durch Batterie | EUR, kumuliert (Gegenwert − Kosten) |
 | Geladen aus Netz / aus PV / Entladen | kWh, kumuliert |
 | Durchschnittlicher Netzladepreis / Entladewert | ct/kWh, kumuliert |
+| … (heute / Monat / Jahr) | Zeitraumwerte, siehe unten |
 
-Die kumulierten Sensoren haben `state_class` `total`/`total_increasing` und erscheinen damit in den
-Langzeitstatistiken. Tages-/Monats-/Jahreswerte erhält man mit dem Helfer **Verbrauchszähler (utility_meter)**
-auf *Ersparnis durch Batterie*, *Gegenwert* oder *Kosten*.
+### Tages-, Monats- und Jahreswerte
+
+Für **Ersparnis, Gegenwert, Kosten, Netzladung, PV-Ladung und Entladung** gibt es zusätzlich Sensoren für
+*heute*, *Monat* und *Jahr* (z. B. „Ersparnis (heute)“). Sie zählen vom Beginn des Zeitraums (lokale Zeit) und
+beginnen danach bei 0. Der Wert des Vorzeitraums steht im Attribut `previous_period`. Die Sensoren für
+Netz- und PV-Ladung je Zeitraum sind standardmäßig deaktiviert (in den Entitätseinstellungen aktivierbar).
+
+Alle Summen-Sensoren haben `state_class` und `last_reset`, werden also dauerhaft in die Langzeitstatistik
+übernommen. Der Recorder löscht nach ca. 10 Tagen nur die Einzelwerte, die Statistik bleibt. Mit der
+Statistik-Karte lassen sich beliebige Zeiträume darstellen:
+
+```yaml
+type: statistics-graph
+entities:
+  - sensor.battery_value_ersparnis_durch_batterie
+stat_types: [change]
+period: month
+chart_type: bar
+days_to_show: 365
+```
 
 ## Genauigkeit und Grenzen
 

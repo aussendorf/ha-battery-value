@@ -100,6 +100,60 @@
       },
       "avg_out": {
         "name": "Average discharge value"
+      },
+      "saving_day": {
+        "name": "Savings (today)"
+      },
+      "saving_month": {
+        "name": "Savings (this month)"
+      },
+      "saving_year": {
+        "name": "Savings (this year)"
+      },
+      "worth_out_day": {
+        "name": "Value of discharged energy (today)"
+      },
+      "worth_out_month": {
+        "name": "Value of discharged energy (this month)"
+      },
+      "worth_out_year": {
+        "name": "Value of discharged energy (this year)"
+      },
+      "cost_out_day": {
+        "name": "Cost of discharged energy (today)"
+      },
+      "cost_out_month": {
+        "name": "Cost of discharged energy (this month)"
+      },
+      "cost_out_year": {
+        "name": "Cost of discharged energy (this year)"
+      },
+      "charged_grid_day": {
+        "name": "Charged from grid (today)"
+      },
+      "charged_grid_month": {
+        "name": "Charged from grid (this month)"
+      },
+      "charged_grid_year": {
+        "name": "Charged from grid (this year)"
+      },
+      "charged_pv_day": {
+        "name": "Charged from PV (today)"
+      },
+      "charged_pv_month": {
+        "name": "Charged from PV (this month)"
+      },
+      "charged_pv_year": {
+        "name": "Charged from PV (this year)"
+      },
+      "discharged_day": {
+        "name": "Discharged (today)"
+      },
+      "discharged_month": {
+        "name": "Discharged (this month)"
+      },
+      "discharged_year": {
+        "name": "Discharged (this year)"
       }
     }
   },

@@ -8,9 +8,25 @@ Laden erhöht Bestand und Wert, Entladen entnimmt zum aktuellen Durchschnittspre
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from datetime import date
 from math import sqrt
 
 EPS = 1e-6
+
+MEASURES = ("saving", "worth_out", "cost_out", "charged_grid", "charged_pv", "discharged")
+PERIODS = ("day", "month", "year")
+
+
+def period_key(period: str, d: date) -> str:
+    return {"day": d.isoformat(), "month": f"{d:%Y-%m}", "year": f"{d:%Y}"}[period]
+
+
+def period_start(period: str, d: date) -> date:
+    if period == "day":
+        return d
+    if period == "month":
+        return d.replace(day=1)
+    return d.replace(month=1, day=1)
 
 
 @dataclass
@@ -26,6 +42,7 @@ class Ledger:
     cost_out: float = 0.0  # EUR Kosten der entladenen Energie, kumuliert
     worth_out: float = 0.0  # EUR Gegenwert (vermiedener Netzbezug), kumuliert
     initialized: bool = field(default=False)
+    periods: dict = field(default_factory=dict)  # Tag/Monat/Jahr: Basiswerte
 
     @property
     def avg_price(self) -> float:
@@ -37,6 +54,47 @@ class Ledger:
     @property
     def saving(self) -> float:
         return self.worth_out - self.cost_out
+
+    def cumulative(self) -> dict:
+        return {
+            "saving": self.saving,
+            "worth_out": self.worth_out,
+            "cost_out": self.cost_out,
+            "charged_grid": self.charged_grid,
+            "charged_pv": self.charged_pv,
+            "discharged": self.discharged,
+        }
+
+    def roll(self, today: date) -> None:
+        """Zeiträume (Tag, Monat, Jahr) bei Wechsel neu beginnen lassen."""
+        cum = self.cumulative()
+        for per in PERIODS:
+            key = period_key(per, today)
+            entry = self.periods.get(per)
+            if entry is None:
+                self.periods[per] = {
+                    "key": key,
+                    "start": period_start(per, today).isoformat(),
+                    "base": dict(cum),
+                    "prev": None,
+                }
+            elif entry["key"] != key:
+                entry["prev"] = {m: cum[m] - entry["base"].get(m, 0.0) for m in MEASURES}
+                entry.update(
+                    key=key, start=period_start(per, today).isoformat(), base=dict(cum)
+                )
+
+    def period_value(self, per: str, measure: str) -> float:
+        entry = self.periods.get(per)
+        if entry is None:
+            return 0.0
+        return self.cumulative()[measure] - entry["base"].get(measure, 0.0)
+
+    def period_previous(self, per: str, measure: str) -> float | None:
+        entry = self.periods.get(per)
+        if not entry or not entry.get("prev"):
+            return None
+        return entry["prev"].get(measure)
 
     def to_dict(self) -> dict:
         return asdict(self)

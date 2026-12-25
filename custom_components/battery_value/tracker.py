@@ -12,7 +12,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .calc import EPS, Ledger, efficiency_split
+from .calc import EPS, MEASURES, PERIODS, Ledger, efficiency_split, period_start
 from .const import (
     CONF_BATT_CHARGE_ENTITY,
     CONF_BATT_DISCHARGE_ENTITY,
@@ -173,6 +173,7 @@ class Tracker:
     async def _tick(self, now: datetime | None = None) -> None:
         now = now or dt_util.utcnow()
         self._refresh_prices()
+        self.ledger.roll(dt_util.as_local(now).date())
 
         grid = self.grid.read(self.hass, now)
         if self.batt is not None:
@@ -211,7 +212,24 @@ class Tracker:
         self.ledger.sync(target, self.ledger.last_avg or (self.price or 0.0), 0.2)
 
     # ---------------------------------------------------------------- Werte
+    def period_start(self, per: str):
+        entry = self.ledger.periods.get(per)
+        if entry:
+            from datetime import date as _date
+
+            return dt_util.start_of_local_day(_date.fromisoformat(entry["start"]))
+        return dt_util.start_of_local_day(period_start(per, dt_util.now().date()))
+
     def values(self) -> dict[str, float]:
+        led = self.ledger
+        out = self._base_values()
+        digits = {"saving": 4, "worth_out": 4, "cost_out": 4}
+        for per in PERIODS:
+            for m in MEASURES:
+                out[f"{m}_{per}"] = round(led.period_value(per, m), digits.get(m, 3))
+        return out
+
+    def _base_values(self) -> dict[str, float]:
         led = self.ledger
         return {
             "avg_price": round(led.avg_price * 100, 2),

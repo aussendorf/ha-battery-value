@@ -77,3 +77,27 @@ def test_sync_from_zero_uses_fallback():
 def test_roundtrip():
     led = Ledger.from_dict(Ledger(stored=1, value=0.2, last_avg=0.2).to_dict())
     near(led.value, 0.2)
+
+
+def test_period_roll():
+    from datetime import date
+
+    led = Ledger()
+    led.roll(date(2026, 12, 30))  # Start: alles bei 0
+    led.charge(1.0, 1.0, 0.10, 0.1, 1.0)
+    led.discharge(1.0, 0.30, 1.0)  # Ersparnis 0,20
+    near(led.period_value("day", "saving"), 0.20)
+    near(led.period_value("year", "discharged"), 1.0)
+    led.roll(date(2026, 12, 31))  # neuer Tag, gleicher Monat/Jahr
+    near(led.period_value("day", "saving"), 0.0)
+    near(led.period_previous("day", "saving"), 0.20)
+    near(led.period_value("month", "saving"), 0.20)
+    led.charge(1.0, 1.0, 0.10, 0.1, 1.0)
+    led.discharge(1.0, 0.40, 1.0)  # Ersparnis 0,30
+    led.roll(date(2027, 1, 1))  # neuer Tag, Monat, Jahr
+    near(led.period_value("month", "saving"), 0.0)
+    near(led.period_previous("month", "saving"), 0.50)
+    near(led.period_previous("year", "saving"), 0.50)
+    near(led.period_previous("day", "saving"), 0.30)
+    led2 = Ledger.from_dict(led.to_dict())  # Neustart-sicher
+    near(led2.period_previous("month", "saving"), 0.50)

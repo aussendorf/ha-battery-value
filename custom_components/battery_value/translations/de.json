@@ -165,6 +165,60 @@
       },
       "avg_out": {
         "name": "Durchschnittlicher Entladewert"
+      },
+      "saving_day": {
+        "name": "Ersparnis (heute)"
+      },
+      "saving_month": {
+        "name": "Ersparnis (Monat)"
+      },
+      "saving_year": {
+        "name": "Ersparnis (Jahr)"
+      },
+      "worth_out_day": {
+        "name": "Gegenwert Entladung (heute)"
+      },
+      "worth_out_month": {
+        "name": "Gegenwert Entladung (Monat)"
+      },
+      "worth_out_year": {
+        "name": "Gegenwert Entladung (Jahr)"
+      },
+      "cost_out_day": {
+        "name": "Kosten Entladung (heute)"
+      },
+      "cost_out_month": {
+        "name": "Kosten Entladung (Monat)"
+      },
+      "cost_out_year": {
+        "name": "Kosten Entladung (Jahr)"
+      },
+      "charged_grid_day": {
+        "name": "Geladen aus Netz (heute)"
+      },
+      "charged_grid_month": {
+        "name": "Geladen aus Netz (Monat)"
+      },
+      "charged_grid_year": {
+        "name": "Geladen aus Netz (Jahr)"
+      },
+      "charged_pv_day": {
+        "name": "Geladen aus PV (heute)"
+      },
+      "charged_pv_month": {
+        "name": "Geladen aus PV (Monat)"
+      },
+      "charged_pv_year": {
+        "name": "Geladen aus PV (Jahr)"
+      },
+      "discharged_day": {
+        "name": "Entladen (heute)"
+      },
+      "discharged_month": {
+        "name": "Entladen (Monat)"
+      },
+      "discharged_year": {
+        "name": "Entladen (Jahr)"
       }
     }
   }
