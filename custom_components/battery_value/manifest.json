@@ -1,12 +1,14 @@
 {
   "domain": "battery_value",
   "name": "Battery Value",
-  "codeowners": ["@aussendorf"],
+  "codeowners": [
+    "@aussendorf"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/aussendorf/ha-battery-value",
-  "issue_tracker": "https://github.com/aussendorf/ha-battery-value/issues",
   "integration_type": "service",
   "iot_class": "calculated",
+  "issue_tracker": "https://github.com/aussendorf/ha-battery-value/issues",
   "requirements": [],
   "version": "0.1.0"
 }
