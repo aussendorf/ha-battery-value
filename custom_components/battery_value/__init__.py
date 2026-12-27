@@ -1,4 +1,4 @@
-"""Battery Value – Wert der gespeicherten Batterieenergie."""
+"""Battery Value - value of the energy stored in a home battery."""
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry

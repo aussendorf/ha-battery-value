@@ -5,7 +5,7 @@ import sys
 p = pathlib.Path(__file__).parent.parent / "custom_components" / "battery_value" / "calc.py"
 spec = importlib.util.spec_from_file_location("calc", p)
 calc = importlib.util.module_from_spec(spec)
-sys.modules["calc"] = calc  # dataclass braucht das Modul in sys.modules
+sys.modules["calc"] = calc  # dataclass needs the module in sys.modules
 spec.loader.exec_module(calc)
 Ledger, eff = calc.Ledger, calc.efficiency_split
 
@@ -21,7 +21,7 @@ def test_grid_charge_then_discharge():
     near(led.stored, e)
     near(led.value, 0.15)
     near(led.avg_price, 0.15 / e)
-    led.discharge(0.92, 0.32, e)  # ganze Ladung wieder raus
+    led.discharge(0.92, 0.32, e)  # whole charge out again
     near(led.stored, 0.0, 1e-9)
     near(led.cost_out, 0.15)
     near(led.worth_out, 0.92 * 0.32)
@@ -30,7 +30,7 @@ def test_grid_charge_then_discharge():
 
 def test_mixed_pv_and_grid_share():
     led = Ledger()
-    led.charge(2.0, 0.5, 0.30, 0.117, 1.0)  # 0,5 kWh Netz, 1,5 kWh PV
+    led.charge(2.0, 0.5, 0.30, 0.117, 1.0)  # 0.5 kWh grid, 1.5 kWh PV
     near(led.charged_grid, 0.5)
     near(led.charged_pv, 1.5)
     near(led.value, 0.5 * 0.30 + 1.5 * 0.117)
@@ -38,7 +38,7 @@ def test_mixed_pv_and_grid_share():
 
 def test_grid_share_capped_by_charge():
     led = Ledger()
-    led.charge(1.0, 5.0, 0.20, 0.10, 1.0)  # Hausverbrauch am Netz zählt nicht mit
+    led.charge(1.0, 5.0, 0.20, 0.10, 1.0)  # house load on the grid does not count
     near(led.charged_grid, 1.0)
     near(led.charged_pv, 0.0)
 
@@ -54,7 +54,7 @@ def test_discharge_on_empty_uses_last_avg():
     led = Ledger()
     led.charge(1.0, 1.0, 0.20, 0.10, 1.0)
     led.discharge(1.0, 0.30, 1.0)
-    led.discharge(0.5, 0.30, 1.0)  # Modell leer, Messung sagt: es floss noch Energie
+    led.discharge(0.5, 0.30, 1.0)  # model is empty, but the measurement says energy still flowed
     near(led.cost_out, 0.20 + 0.5 * 0.20)
     near(led.stored, 0.0)
 
@@ -64,7 +64,7 @@ def test_sync_keeps_average():
     led.charge(2.0, 2.0, 0.20, 0.10, 1.0)
     led.sync(4.0, 0.25, 0.1)
     near(led.stored, 4.0)
-    near(led.avg_price, 0.20)  # Ø-Preis bleibt
+    near(led.avg_price, 0.20)  # average price is preserved
 
 
 def test_sync_from_zero_uses_fallback():
@@ -83,21 +83,21 @@ def test_period_roll():
     from datetime import date
 
     led = Ledger()
-    led.roll(date(2026, 12, 30))  # Start: alles bei 0
+    led.roll(date(2026, 12, 30))  # start: everything at 0
     led.charge(1.0, 1.0, 0.10, 0.1, 1.0)
-    led.discharge(1.0, 0.30, 1.0)  # Ersparnis 0,20
+    led.discharge(1.0, 0.30, 1.0)  # savings 0.20
     near(led.period_value("day", "saving"), 0.20)
     near(led.period_value("year", "discharged"), 1.0)
-    led.roll(date(2026, 12, 31))  # neuer Tag, gleicher Monat/Jahr
+    led.roll(date(2026, 12, 31))  # new day, same month/year
     near(led.period_value("day", "saving"), 0.0)
     near(led.period_previous("day", "saving"), 0.20)
     near(led.period_value("month", "saving"), 0.20)
     led.charge(1.0, 1.0, 0.10, 0.1, 1.0)
-    led.discharge(1.0, 0.40, 1.0)  # Ersparnis 0,30
-    led.roll(date(2027, 1, 1))  # neuer Tag, Monat, Jahr
+    led.discharge(1.0, 0.40, 1.0)  # savings 0.30
+    led.roll(date(2027, 1, 1))  # new day, month, year
     near(led.period_value("month", "saving"), 0.0)
     near(led.period_previous("month", "saving"), 0.50)
     near(led.period_previous("year", "saving"), 0.50)
     near(led.period_previous("day", "saving"), 0.30)
-    led2 = Ledger.from_dict(led.to_dict())  # Neustart-sicher
+    led2 = Ledger.from_dict(led.to_dict())  # restart-safe
     near(led2.period_previous("month", "saving"), 0.50)

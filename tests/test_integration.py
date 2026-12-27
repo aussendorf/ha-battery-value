@@ -56,7 +56,7 @@ async def _advance(hass, seconds):
 async def test_combined_power_sensors(hass: HomeAssistant, freezer):
     entry = await _setup(hass)
     tr = entry.runtime_data
-    # Netzladung: Batterie lädt 3 kW, Netzbezug 3 kW, über 1 h in Ticks
+    # Grid charging: battery charges 3 kW, grid import 3 kW, over 1 h in ticks
     hass.states.async_set("sensor.batt", "3000", {"unit_of_measurement": "W"})
     hass.states.async_set("sensor.grid", "3000", {"unit_of_measurement": "W"})
     now = dt_util.utcnow()
@@ -67,13 +67,13 @@ async def test_combined_power_sensors(hass: HomeAssistant, freezer):
     assert 2.9 < v["charged_grid"] < 3.1
     assert v["charged_pv"] < 0.05
     assert abs(v["avg_price"] - 30.0) < 0.5  # Wirkungsgrad 100 % -> 30 ct
-    # PV-Ladung: kein Netzbezug
+    # PV charging: no grid import
     hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})
     t0 = now + timedelta(seconds=30 * 122)
     for i in range(0, 61):
         await tr._tick(t0 + timedelta(seconds=30 * i))
     assert tr.values()["charged_pv"] > 1.4
-    # Entladen -3 kW bei Preis 0,40
+    # Discharging -3 kW at a price of 0.40
     hass.states.async_set("sensor.price", "0.40", {"unit_of_measurement": "EUR/kWh"})
     hass.states.async_set("sensor.batt", "-3000", {"unit_of_measurement": "W"})
     t1 = t0 + timedelta(seconds=30 * 70)
@@ -92,7 +92,7 @@ async def test_separate_energy_counters(hass: HomeAssistant):
     now = dt_util.utcnow()
     hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "kWh"})
     await tr._tick(now)
-    hass.states.async_set("sensor.grid", "1.0", {"unit_of_measurement": "kWh"})  # Zähler
+    hass.states.async_set("sensor.grid", "1.0", {"unit_of_measurement": "kWh"})  # counter
     hass.states.async_set("sensor.charge", "1.0", {"unit_of_measurement": "kWh"})
     await tr._tick(now + timedelta(seconds=30))
     hass.states.async_set("sensor.discharge", "0.5", {"unit_of_measurement": "kWh"})

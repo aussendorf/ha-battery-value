@@ -1,4 +1,4 @@
-"""Sensoren für Battery Value."""
+"""Sensors for Battery Value."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -56,7 +56,7 @@ DESCRIPTIONS = [
     _d("avg_out", CT, None, MEAS, "mdi:transmission-tower-export"),
 ]
 
-# Periodensensoren (Tag/Monat/Jahr). Netz-/PV-Ladung ist standardmäßig deaktiviert.
+# Period sensors (day/month/year). Grid/PV charging is disabled by default.
 _UNITS = {
     "saving": (EUR, MON, "mdi:piggy-bank", 2),
     "worth_out": (EUR, MON, "mdi:cash-plus", 2),

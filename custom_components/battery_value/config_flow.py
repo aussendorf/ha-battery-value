@@ -1,4 +1,4 @@
-"""Config- und Options-Flow für Battery Value."""
+"""Config and options flow for Battery Value."""
 from __future__ import annotations
 
 from typing import Any
@@ -44,7 +44,7 @@ MODE = sel.SelectSelector(
 
 
 def _opt(key: str, defaults: dict[str, Any]) -> vol.Optional:
-    """Optionales Feld; der gespeicherte Wert wird nur vorgeschlagen (löschbar)."""
+    """Optional field; the stored value is only suggested (so it can be cleared)."""
     if defaults.get(key) not in (None, ""):
         return vol.Optional(key, description={"suggested_value": defaults[key]})
     return vol.Optional(key)
@@ -59,7 +59,7 @@ def _req(key: str, defaults: dict[str, Any], default: Any = None) -> vol.Require
 
 
 class _Steps:
-    """Gemeinsame Schritte für Config- und Options-Flow."""
+    """Steps shared by the config flow and the options flow."""
 
     _data: dict[str, Any]
 

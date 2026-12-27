@@ -6,7 +6,7 @@ import pytest
 pytest_plugins = "pytest_homeassistant_custom_component"
 
 # Das Test-Plugin sucht Integrationen in seinem eigenen testing_config-Ordner;
-# dorthin wird die Integration per Symlink eingehängt.
+# the integration is symlinked there.
 import pytest_homeassistant_custom_component as _p
 
 _cc = pathlib.Path(_p.__file__).parent / "testing_config" / "custom_components"

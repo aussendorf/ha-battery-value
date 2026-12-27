@@ -1,4 +1,4 @@
-"""Liest die Sensoren, führt das Ledger und informiert die Entitäten."""
+"""Reads the sensors, maintains the ledger and notifies the entities."""
 from __future__ import annotations
 
 import logging
@@ -61,7 +61,7 @@ def _state_float(hass: HomeAssistant, entity_id: str | None) -> tuple[float, str
 
 
 def _price_eur(hass: HomeAssistant, entity_id: str | None) -> float | None:
-    """Preis-Sensor in EUR/kWh; Cent-Einheiten werden umgerechnet."""
+    """Price sensor in EUR/kWh; cent units are converted."""
     res = _state_float(hass, entity_id)
     if res is None:
         return None
@@ -72,10 +72,10 @@ def _price_eur(hass: HomeAssistant, entity_id: str | None) -> float | None:
 
 
 class FlowReader:
-    """Wandelt einen Leistungs- oder Energiesensor in kWh je Intervall um.
+    """Converts a power or energy sensor into kWh per interval.
 
-    Gibt (positiv, negativ) zurück, beide als nicht-negative kWh. ``sign`` dreht
-    das Vorzeichen eines kombinierten Sensors.
+    Returns (positive, negative), both as non-negative kWh. ``sign`` flips
+    the sign of a combined sensor.
     """
 
     def __init__(self, entity_id: str, sign: float = 1.0) -> None:
@@ -83,7 +83,7 @@ class FlowReader:
         self.sign = sign
         self._prev_t: datetime | None = None
         self._prev_p: float | None = None  # kW (signiert)
-        self._prev_e: float | None = None  # kWh Zählerstand
+        self._prev_e: float | None = None  # kWh counter reading
 
     def read(self, hass: HomeAssistant, now: datetime) -> tuple[float, float] | None:
         res = _state_float(hass, self.entity_id)
@@ -110,7 +110,7 @@ class FlowReader:
             self._prev_e = e
             return out
         _LOGGER.warning(
-            "%s: Einheit %s wird nicht unterstützt (W, kW, MW, Wh, kWh, MWh)",
+            "%s: unit %s is not supported (W, kW, MW, Wh, kWh, MWh)",
             self.entity_id,
             unit,
         )
@@ -186,7 +186,7 @@ class Tracker:
             discharge = d[0] if d else None
 
         if self.price is None:
-            return  # ohne Preis keine Bewertung
+            return  # without a price nothing can be valued
         led = self.ledger
         if not led.initialized:
             ini = self.cfg.get(CONF_INITIAL_PRICE)

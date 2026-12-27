@@ -1,9 +1,9 @@
-"""Reiner Rechenkern (ohne Home-Assistant-Abhängigkeiten) für den Speicherwert.
+"""Pure calculation core (no Home Assistant dependencies) for the stored-energy value.
 
-Modell: gleitender Durchschnitt ("Lagerbestand").
-* ``stored``  – Energie im Speicher (kWh, interne Seite)
-* ``value``   – Wert dieser Energie in EUR (inkl. Ladeverluste)
-Laden erhöht Bestand und Wert, Entladen entnimmt zum aktuellen Durchschnittspreis.
+Model: moving average ("warehouse stock").
+* ``stored``  - energy in the battery (kWh, internal side)
+* ``value``   - value of that energy in EUR (including charging losses)
+Charging raises stock and value, discharging removes energy at the current average price.
 """
 from __future__ import annotations
 
@@ -31,22 +31,22 @@ def period_start(period: str, d: date) -> date:
 
 @dataclass
 class Ledger:
-    stored: float = 0.0  # kWh im Speicher (intern)
-    value: float = 0.0  # EUR Wert des Speicherinhalts
-    last_avg: float = 0.0  # letzter bekannter Durchschnittspreis EUR/kWh
-    charged_grid: float = 0.0  # kWh (AC-Seite) aus dem Netz geladen, kumuliert
-    charged_pv: float = 0.0  # kWh (AC-Seite) aus PV geladen, kumuliert
-    discharged: float = 0.0  # kWh (AC-Seite) entladen, kumuliert
-    cost_in_grid: float = 0.0  # EUR für Netzladung, kumuliert
-    cost_in_pv: float = 0.0  # EUR (Opportunitätskosten) für PV-Ladung, kumuliert
-    cost_out: float = 0.0  # EUR Kosten der entladenen Energie, kumuliert
-    worth_out: float = 0.0  # EUR Gegenwert (vermiedener Netzbezug), kumuliert
+    stored: float = 0.0  # kWh in storage (internal)
+    value: float = 0.0  # EUR value of the stored energy
+    last_avg: float = 0.0  # last known average price EUR/kWh
+    charged_grid: float = 0.0  # kWh (AC side) charged from the grid, cumulative
+    charged_pv: float = 0.0  # kWh (AC side) charged from PV, cumulative
+    discharged: float = 0.0  # kWh (AC side) discharged, cumulative
+    cost_in_grid: float = 0.0  # EUR spent on grid charging, cumulative
+    cost_in_pv: float = 0.0  # EUR (opportunity cost) for PV charging, cumulative
+    cost_out: float = 0.0  # EUR cost of the discharged energy, cumulative
+    worth_out: float = 0.0  # EUR value (avoided grid import), cumulative
     initialized: bool = field(default=False)
-    periods: dict = field(default_factory=dict)  # Tag/Monat/Jahr: Basiswerte
+    periods: dict = field(default_factory=dict)  # day/month/year: baseline values
 
     @property
     def avg_price(self) -> float:
-        """Durchschnittspreis der gespeicherten Energie in EUR/kWh."""
+        """Average price of the stored energy in EUR/kWh."""
         if self.stored > EPS:
             return self.value / self.stored
         return self.last_avg
@@ -66,7 +66,7 @@ class Ledger:
         }
 
     def roll(self, today: date) -> None:
-        """Zeiträume (Tag, Monat, Jahr) bei Wechsel neu beginnen lassen."""
+        """Start a new period (day, month, year) when the period changes."""
         cum = self.cumulative()
         for per in PERIODS:
             key = period_key(per, today)
@@ -120,7 +120,7 @@ class Ledger:
         feed_in: float,
         eta: float,
     ) -> None:
-        """kwh = AC-Energie in den Speicher, grid_kwh = Netzbezug im selben Intervall."""
+        """kwh = AC energy into the battery, grid_kwh = grid import in the same interval."""
         if kwh <= 0:
             return
         grid = min(kwh, max(0.0, grid_kwh))
@@ -136,10 +136,10 @@ class Ledger:
         self._remember_avg()
 
     def discharge(self, kwh: float, price: float, eta: float) -> None:
-        """kwh = AC-Energie aus dem Speicher, price = aktueller Bezugspreis."""
+        """kwh = AC energy out of the battery, price = current import price."""
         if kwh <= 0:
             return
-        needed = kwh / eta  # intern entnommene Energie
+        needed = kwh / eta  # energy taken out on the internal side
         avg = self.avg_price
         take = min(needed, max(self.stored, 0.0))
         self.value -= take * avg
@@ -153,9 +153,9 @@ class Ledger:
         self._remember_avg()
 
     def sync(self, target: float, fallback_price: float, tolerance: float) -> None:
-        """Bestand an einen gemessenen Wert (z. B. SOC x Kapazität) angleichen.
+        """Align the stock with a measured value (e.g. SOC x capacity).
 
-        Der Durchschnittspreis bleibt dabei erhalten.
+        The average price is preserved.
         """
         target = max(0.0, target)
         if abs(target - self.stored) <= tolerance:
@@ -171,5 +171,5 @@ class Ledger:
 
 
 def efficiency_split(round_trip: float) -> float:
-    """Einseitiger Wirkungsgrad (Laden = Entladen) aus dem Round-Trip-Wirkungsgrad."""
+    """One-way efficiency (charge = discharge) from the round-trip efficiency."""
     return sqrt(min(max(round_trip, 0.05), 1.0))
