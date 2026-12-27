@@ -1,94 +1,99 @@
-# Battery Value – Wert der gespeicherten Batterieenergie
+# Battery Value – what is the energy in your home battery worth?
 
-Home-Assistant-Integration (HACS-Custom-Integration, Einrichtung komplett per Dialog).
-Sie führt für einen Heimspeicher Buch wie ein Lager mit gleitendem Durchschnittspreis:
+🇩🇪 [Deutsche Version](README.de.md)
 
-* **Laden aus dem Netz** erhöht den Speicherwert um *kWh × aktueller Strompreis*.
-* **Laden aus PV** wird mit der **Einspeisevergütung** bewertet (entgangener Erlös).
-* **Entladen** entnimmt Energie zum aktuellen Durchschnittspreis (= Kosten) und bewertet sie
-  mit dem **aktuellen Bezugspreis** (= Gegenwert, vermiedener Netzbezug). Die Differenz ist die **Ersparnis**.
-* Verluste werden über den Wirkungsgrad eingerechnet; sie erhöhen den Preis je gespeicherter kWh.
+A Home Assistant integration (HACS custom integration, set up entirely through the UI) that keeps the books
+for a home battery like a warehouse with a moving average price:
+
+* **Charging from the grid** raises the stored value by *kWh × current electricity price*.
+* **Charging from PV** is valued at the **feed-in tariff** (the revenue you gave up by not exporting).
+* **Discharging** takes energy out at the current average price (= cost) and values it at the
+  **current import price** (= value, i.e. avoided grid import). The difference is the **savings**.
+* Losses are included via the efficiency setting; they raise the price per stored kWh.
 
 ## Installation
 
-1. HACS → ⋮ → Benutzerdefinierte Repositories → `https://github.com/aussendorf/ha-battery-value`, Kategorie *Integration*.
-   Danach „Battery Value“ in HACS suchen und herunterladen
-   (oder den Ordner `custom_components/battery_value` manuell nach `<config>/custom_components/` kopieren).
-2. Home Assistant neu starten.
-3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Battery Value**.
+1. HACS → ⋮ → Custom repositories → `https://github.com/aussendorf/ha-battery-value`, category *Integration*.
+   Then search for "Battery Value" in HACS and download it
+   (or copy the folder `custom_components/battery_value` to `<config>/custom_components/` manually).
+2. Restart Home Assistant.
+3. Settings → Devices & services → Add integration → **Battery Value**.
 
-## Einrichtung
+## Setup
 
-| Schritt | Angabe |
+| Step | What to enter |
 |---|---|
-| Strompreis | Sensor mit dem aktuellen Bezugspreis (EUR/kWh oder ct/kWh, z. B. Tibber, Tibber-Prices, Awattar) |
-| Netz | **ein kombinierter Sensor** mit Vorzeichen (W/kW) und Angabe, ob positiv = Bezug ist, **oder** ein Netzbezug-Sensor (Leistung W/kW oder Zähler kWh) |
-| Batterie | **ein kombinierter Leistungssensor** mit Vorzeichen (positiv = Laden oder umgekehrt), **oder** getrennte Lade-/Entlade-Sensoren (Leistung W/kW oder Zähler kWh) |
-| Einspeisevergütung | fester Wert in EUR/kWh, optional ein Sensor (überschreibt den festen Wert) |
-| Wirkungsgrad | Round-Trip (Laden + Entladen), Standard 92 % |
-| Kapazität + SOC-Sensor | optional; gleicht den berechneten Speicherinhalt laufend an den SOC an, der Durchschnittspreis bleibt erhalten |
-| Startpreis | optional; Preis des anfangs vorhandenen Speicherinhalts (sonst aktueller Preis) |
+| Electricity price | Sensor with the current import price (EUR/kWh or ct/kWh, e.g. Tibber, Tibber Prices, aWATTar) |
+| Grid | **one combined sensor** with sign (W/kW) and whether positive means import, **or** a grid import sensor (power W/kW or energy counter kWh) |
+| Battery | **one combined power sensor** with sign (positive = charging or the reverse), **or** separate charge / discharge sensors (power W/kW or energy counters kWh) |
+| Feed-in tariff | fixed value in EUR/kWh, optionally a sensor (overrides the fixed value) |
+| Efficiency | round trip (charge + discharge), default 92 % |
+| Capacity + SOC sensor | optional; keeps the calculated stored energy in sync with the SOC, the average price is preserved |
+| Initial price | optional; price of the energy already in the battery at start (otherwise the current price) |
 
-Alle Angaben lassen sich später über *Konfigurieren* ändern.
+Everything can be changed later with *Configure*.
 
-## Sensoren
+## Sensors
 
-| Sensor | Bedeutung |
+| Sensor | Meaning |
 |---|---|
-| Durchschnittspreis Speicherinhalt | ct/kWh der aktuell gespeicherten Energie |
-| Gespeicherte Energie (berechnet) | kWh intern |
-| Wert Speicherinhalt | EUR |
-| Gegenwert Entladung | EUR, kumuliert |
-| Kosten Entladung | EUR, kumuliert |
-| Ersparnis durch Batterie | EUR, kumuliert (Gegenwert − Kosten) |
-| Geladen aus Netz / aus PV / Entladen | kWh, kumuliert |
-| Durchschnittlicher Netzladepreis / Entladewert | ct/kWh, kumuliert |
-| … (heute / Monat / Jahr) | Zeitraumwerte, siehe unten |
+| Average price of stored energy | ct/kWh of the energy currently stored |
+| Stored energy (calculated) | kWh, internal side |
+| Value of stored energy | EUR |
+| Value of discharged energy | EUR, cumulative |
+| Cost of discharged energy | EUR, cumulative |
+| Savings from battery | EUR, cumulative (value − cost) |
+| Charged from grid / from PV / Discharged | kWh, cumulative |
+| Average grid charging price / Average discharge value | ct/kWh, cumulative |
+| … (today / this month / this year) | period values, see below |
 
-### Tages-, Monats- und Jahreswerte
+### Daily, monthly and yearly values
 
-Für **Ersparnis, Gegenwert, Kosten, Netzladung, PV-Ladung und Entladung** gibt es zusätzlich Sensoren für
-*heute*, *Monat* und *Jahr* (z. B. „Ersparnis (heute)“). Sie zählen vom Beginn des Zeitraums (lokale Zeit) und
-beginnen danach bei 0. Der Wert des Vorzeitraums steht im Attribut `previous_period`. Die Sensoren für
-Netz- und PV-Ladung je Zeitraum sind standardmäßig deaktiviert (in den Entitätseinstellungen aktivierbar).
+For **savings, value, cost, grid charging, PV charging and discharging** there are additional sensors for
+*today*, *this month* and *this year* (e.g. "Savings (today)"). They count from the start of the period
+(local time) and start at 0 afterwards. The value of the previous period is available in the attribute
+`previous_period`. The per-period sensors for grid and PV charging are disabled by default
+(enable them in the entity settings).
 
-Alle Summen-Sensoren haben `state_class` und `last_reset`, werden also dauerhaft in die Langzeitstatistik
-übernommen. Der Recorder löscht nach ca. 10 Tagen nur die Einzelwerte, die Statistik bleibt. Mit der
-Statistik-Karte lassen sich beliebige Zeiträume darstellen:
+All cumulative sensors have a `state_class` and `last_reset`, so they go into the long-term statistics.
+The recorder only purges the individual states after about 10 days, the statistics are kept. Use the
+statistics graph card to show any period:
 
 ```yaml
 type: statistics-graph
 entities:
-  - sensor.battery_value_ersparnis_durch_batterie
+  - sensor.battery_value_savings_from_battery
 stat_types: [change]
 period: month
 chart_type: bar
 days_to_show: 365
 ```
 
-## Genauigkeit und Grenzen
+### What do "value" and "cost" of discharged energy mean?
 
-* Netz- und PV-Anteil des Ladens werden aus dem Netzbezug im selben Intervall abgeleitet:
-  Netzanteil = min(Ladeenergie, Netzbezug). Hausverbrauch am Netz zählt nicht mit, solange die Batterie
-  nicht weniger lädt als bezogen wird. Bei gleichzeitigem Hausverbrauch und PV-Teilladung ist das eine Näherung.
-* Kombinierte Sensoren müssen **Leistungssensoren** sein (Zähler haben kein Vorzeichen). Bei Zählern bitte
-  getrennte Sensoren wählen.
-* Die Berechnung läuft alle 30 s. Lücken von mehr als 10 min bei Leistungssensoren werden nicht integriert.
-* Bei negativen Preisen sinkt der Speicherwert (man wird fürs Laden bezahlt).
-* Der Gegenwert nutzt den Bezugspreis zum Zeitpunkt der Entladung; Netzentgelte und Steuern müssen im
-  Preis-Sensor enthalten sein, wenn sie mitzählen sollen.
+* **Value of discharged energy**: discharged kWh × current import price, i.e. the grid import you avoided.
+* **Cost of discharged energy**: discharged kWh × average price of the stored energy, i.e. what that energy cost when it was charged (including losses).
+* **Savings** = value − cost. It can be negative in individual phases if the battery discharges at a lower price than the energy cost.
 
----
+Example: 1 kWh is charged for 15 ct (≈ 0.96 kWh arrive in storage) and 0.92 kWh are discharged in the evening at
+32 ct → value ≈ €0.29, cost €0.15, savings ≈ €0.14.
 
-## Lizenz
+## Accuracy and limitations
 
-MIT, siehe [LICENSE](LICENSE).
+* The grid and PV share of charging is derived from the grid import in the same interval:
+  grid share = min(charge energy, grid import). House consumption from the grid does not count as long as the
+  battery does not charge less than what is imported. With simultaneous house load and partial PV charging this is an approximation.
+* Combined sensors must be **power sensors** (energy counters have no sign). For counters choose separate sensors.
+* The calculation runs every 30 s. Gaps longer than 10 min in power sensors are not integrated.
+* With negative prices the stored value goes down (you are paid for charging).
+* The value uses the import price at the time of discharge; grid fees and taxes must be part of the price sensor if they should count.
 
-# English summary
+## Development
 
-Tracks the weighted-average cost of the energy stored in a home battery (grid charge at spot price,
-PV charge at feed-in tariff, losses via efficiency) and the value of discharged energy (import price
-at discharge time). Creates sensors for average price, stored value, discharge cost / value / savings
-and charged / discharged energy. Configure everything in the UI: price sensor, grid sensor (signed or
-import only), battery sensor (signed or separate charge/discharge; power or energy counters),
-feed-in tariff (fixed or sensor), efficiency, optional capacity + SOC sensor.
+Tests: `pip install pytest-homeassistant-custom-component && pytest`.
+New releases: raise `version` in `custom_components/battery_value/manifest.json` and push to `main`;
+a GitHub Action creates the tag and release.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
