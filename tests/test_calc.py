@@ -101,3 +101,13 @@ def test_period_roll():
     near(led.period_previous("day", "saving"), 0.30)
     led2 = Ledger.from_dict(led.to_dict())  # restart-safe
     near(led2.period_previous("month", "saving"), 0.50)
+
+
+def test_clamp_keeps_average_price():
+    led = Ledger()
+    led.charge(5.2, 5.2, 0.20, 0.10, 1.0)
+    led.clamp(5.12)
+    near(led.stored, 5.12)
+    near(led.avg_price, 0.20)
+    led.clamp(10.0)  # no effect below capacity
+    near(led.stored, 5.12)

@@ -171,3 +171,15 @@ async def test_real_pv_charging_still_detected(hass: HomeAssistant):
         await tr._tick(now + timedelta(seconds=30 * i))
     v = tr.values()
     assert v["charged_pv"] > 2.5 and v["charged_grid"] < 0.1, v
+
+
+async def test_stored_energy_never_exceeds_capacity(hass: HomeAssistant):
+    entry = await _setup(hass)
+    entry.runtime_data.cfg["capacity_kwh"] = 5.12  # no SOC sensor, capacity only
+    tr = entry.runtime_data
+    hass.states.async_set("sensor.batt", "3000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "3100", {"unit_of_measurement": "W"})
+    now = dt_util.utcnow()
+    for i in range(1, 241):  # 2 h at 3 kW = 6 kWh > capacity
+        await tr._tick(now + timedelta(seconds=30 * i))
+    assert tr.values()["stored"] <= 5.12 + 1e-9

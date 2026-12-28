@@ -223,14 +223,19 @@ class Tracker:
         return 1.0 if ratio >= GRID_SHARE_TOLERANCE else ratio
 
     def _sync_with_soc(self) -> None:
-        soc = _state_float(self.hass, self.cfg.get(CONF_SOC_ENTITY))
         cap = self.cfg.get(CONF_CAPACITY)
-        if soc is None or not cap:
+        if not cap:
             return
-        target = soc[0] / 100 * float(cap)
-        self.ledger.sync(target, self.ledger.last_avg or (self.price or 0.0), 0.2)
+        cap = float(cap)
+        soc = _state_float(self.hass, self.cfg.get(CONF_SOC_ENTITY))
+        if soc is not None:
+            target = min(max(soc[0], 0.0), 100.0) / 100 * cap
+            # tolerance: 1 % of the capacity (= resolution of an SOC sensor)
+            self.ledger.sync(target, self.ledger.last_avg or (self.price or 0.0), 0.01 * cap)
+        # the battery can never hold more than its capacity
+        self.ledger.clamp(cap)
 
-    # ---------------------------------------------------------------- Werte
+    # ---------------------------------------------------------------- Values
     def period_start(self, per: str):
         entry = self.ledger.periods.get(per)
         if entry:

@@ -152,6 +152,12 @@ class Ledger:
         self.worth_out += kwh * price
         self._remember_avg()
 
+    def clamp(self, max_kwh: float) -> None:
+        """Limit the stock to the battery capacity; the average price is preserved."""
+        if self.stored > max_kwh > 0:
+            self.value *= max_kwh / self.stored
+            self.stored = max_kwh
+
     def sync(self, target: float, fallback_price: float, tolerance: float) -> None:
         """Align the stock with a measured value (e.g. SOC x capacity).
 
