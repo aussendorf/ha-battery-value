@@ -82,6 +82,7 @@ Gegenwert ≈ 0,29 €, Kosten 0,15 €, Ersparnis ≈ 0,14 €.
 * Netz- und PV-Anteil des Ladens werden aus dem Netzbezug im selben Intervall abgeleitet:
   Netzanteil = min(Ladeenergie, Netzbezug). Hausverbrauch am Netz zählt nicht mit, solange die Batterie
   nicht weniger lädt als bezogen wird. Bei gleichzeitigem Hausverbrauch und PV-Teilladung ist das eine Näherung.
+* Da Netz- und Batterie-Sensor selten im selben Moment aktualisieren, wird die Aufteilung über ein gleitendes 5-Minuten-Fenster beurteilt; ein Netzbezug von mindestens 90 % der Ladeenergie zählt als Netzladung. Ein Wechsel zwischen Netz- und PV-Ladung erscheint daher mit einigen Minuten Verzögerung.
 * Kombinierte Sensoren müssen **Leistungssensoren** sein (Zähler haben kein Vorzeichen). Bei Zählern bitte
   getrennte Sensoren wählen.
 * Die Berechnung läuft alle 30 s. Lücken von mehr als 10 min bei Leistungssensoren werden nicht integriert.

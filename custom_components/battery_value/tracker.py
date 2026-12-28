@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from collections import deque
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -33,6 +34,8 @@ from .const import (
     DEFAULT_EFFICIENCY,
     DEFAULT_FEED_IN,
     DOMAIN,
+    GRID_SHARE_TOLERANCE,
+    GRID_SHARE_WINDOW_TICKS,
     MAX_GAP_SECONDS,
     MODE_COMBINED,
     TICK_SECONDS,
@@ -125,8 +128,11 @@ class Tracker:
         self.ledger = Ledger()
         self._store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self._unsub = None
-        self.price: float | None = None  # zuletzt bekannter Bezugspreis EUR/kWh
+        self.price: float | None = None  # last known import price EUR/kWh
         self.feed_in: float = float(self.cfg.get(CONF_FEED_IN_FIXED, DEFAULT_FEED_IN))
+        # Rolling window of (charge kWh, grid kWh) per tick. Grid and battery sensors rarely
+        # update at the same instant, so the grid share is judged over a few minutes.
+        self._window: deque[tuple[float, float]] = deque(maxlen=GRID_SHARE_WINDOW_TICKS)
         self.eta = efficiency_split(float(self.cfg.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY)) / 100)
 
         c = self.cfg
@@ -194,14 +200,27 @@ class Tracker:
             led.initialized = True
 
         grid_kwh = grid[0] if grid else 0.0
+        self._window.append((charge or 0.0, grid_kwh))
         if charge and charge > EPS:
-            led.charge(charge, grid_kwh, self.price, self.feed_in, self.eta)
+            led.charge(charge, charge * self._grid_share(), self.price, self.feed_in, self.eta)
         if discharge and discharge > EPS:
             led.discharge(discharge, self.price, self.eta)
 
         self._sync_with_soc()
         self._store.async_delay_save(lambda: self.ledger.to_dict(), 30)
         async_dispatcher_send(self.hass, signal(self.entry.entry_id))
+
+    def _grid_share(self) -> float:
+        """Share of the charge energy that came from the grid (0..1).
+
+        Judged over a rolling window; a grid import of at least GRID_SHARE_TOLERANCE of the
+        charge energy counts as full grid charging (measurement tolerance of the two sensors).
+        """
+        charged = sum(c for c, _ in self._window)
+        if charged <= EPS:
+            return 1.0
+        ratio = sum(g for _, g in self._window) / charged
+        return 1.0 if ratio >= GRID_SHARE_TOLERANCE else ratio
 
     def _sync_with_soc(self) -> None:
         soc = _state_float(self.hass, self.cfg.get(CONF_SOC_ENTITY))

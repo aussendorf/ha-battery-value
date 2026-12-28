@@ -28,3 +28,5 @@ DEFAULT_FEED_IN = 0.08
 DEFAULT_EFFICIENCY = 92.0
 TICK_SECONDS = 30
 MAX_GAP_SECONDS = 600  # larger gaps in power sensors are not integrated
+GRID_SHARE_WINDOW_TICKS = 10  # rolling window (10 x 30 s = 5 min) for the grid/PV split
+GRID_SHARE_TOLERANCE = 0.9  # grid import >= 90 % of the charge energy counts as grid charging

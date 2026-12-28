@@ -83,6 +83,7 @@ Example: 1 kWh is charged for 15 ct (≈ 0.96 kWh arrive in storage) and 0.92 kW
 * The grid and PV share of charging is derived from the grid import in the same interval:
   grid share = min(charge energy, grid import). House consumption from the grid does not count as long as the
   battery does not charge less than what is imported. With simultaneous house load and partial PV charging this is an approximation.
+* Because grid and battery sensors rarely update at the same instant, the split is judged over a rolling 5-minute window, and a grid import of at least 90 % of the charge energy counts as grid charging. Switching between grid and PV charging therefore shows up with a delay of a few minutes.
 * Combined sensors must be **power sensors** (energy counters have no sign). For counters choose separate sensors.
 * The calculation runs every 30 s. Gaps longer than 10 min in power sensors are not integrated.
 * With negative prices the stored value goes down (you are paid for charging).

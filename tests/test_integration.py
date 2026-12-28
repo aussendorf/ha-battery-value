@@ -72,7 +72,7 @@ async def test_combined_power_sensors(hass: HomeAssistant, freezer):
     t0 = now + timedelta(seconds=30 * 122)
     for i in range(0, 61):
         await tr._tick(t0 + timedelta(seconds=30 * i))
-    assert tr.values()["charged_pv"] > 1.4
+    assert tr.values()["charged_pv"] > 1.2  # window lags a few minutes
     # Discharging -3 kW at a price of 0.40
     hass.states.async_set("sensor.price", "0.40", {"unit_of_measurement": "EUR/kWh"})
     hass.states.async_set("sensor.batt", "-3000", {"unit_of_measurement": "W"})
@@ -143,3 +143,31 @@ async def test_period_sensors_exist_and_count(hass: HomeAssistant):
     assert st is not None and float(st.state) > 0.09
     assert st.attributes["last_reset"]
     assert hass.states.get("sensor.battery_value_value_of_discharged_energy_this_year") is not None
+
+
+async def test_sensor_timing_noise_is_not_pv_charging(hass: HomeAssistant):
+    """Grid sensor that lags / reads slightly lower must not create PV charging."""
+    entry = await _setup(hass)
+    tr = entry.runtime_data
+    now = dt_util.utcnow()
+    hass.states.async_set("sensor.batt", "3000", {"unit_of_measurement": "W"})
+    for i in range(1, 121):
+        # grid sensor is stale (0 W) in every 16th tick, otherwise 3100 W
+        grid = "0" if i % 16 == 0 else "3100"
+        hass.states.async_set("sensor.grid", grid, {"unit_of_measurement": "W"})
+        await tr._tick(now + timedelta(seconds=30 * i))
+    v = tr.values()
+    assert v["charged_grid"] > 2.5
+    assert v["charged_pv"] < 0.02, v
+
+
+async def test_real_pv_charging_still_detected(hass: HomeAssistant):
+    entry = await _setup(hass)
+    tr = entry.runtime_data
+    now = dt_util.utcnow()
+    hass.states.async_set("sensor.batt", "3000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "-200", {"unit_of_measurement": "W"})
+    for i in range(1, 121):
+        await tr._tick(now + timedelta(seconds=30 * i))
+    v = tr.values()
+    assert v["charged_pv"] > 2.5 and v["charged_grid"] < 0.1, v
