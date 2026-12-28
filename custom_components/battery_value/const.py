@@ -20,6 +20,8 @@ CONF_EFFICIENCY = "efficiency"  # round trip in %
 CONF_CAPACITY = "capacity_kwh"
 CONF_SOC_ENTITY = "soc_entity"
 CONF_INITIAL_PRICE = "initial_price_ct"  # ct/kWh
+CONF_PV_ENTITY = "pv_entity"  # optional PV generation sensor
+CONF_USE_MEASURED_EFF = "use_measured_efficiency"
 
 MODE_COMBINED = "combined"
 MODE_SEPARATE = "separate"
@@ -30,3 +32,5 @@ TICK_SECONDS = 30
 MAX_GAP_SECONDS = 600  # larger gaps in power sensors are not integrated
 GRID_SHARE_WINDOW_TICKS = 10  # rolling window (10 x 30 s = 5 min) for the grid/PV split
 GRID_SHARE_TOLERANCE = 0.9  # grid import >= 90 % of the charge energy counts as grid charging
+EFF_WINDOW_DAYS = 30  # window for the measured efficiency
+EFF_MIN_THROUGHPUT_KWH = 15.0  # minimum charged energy in the window before an estimate is shown

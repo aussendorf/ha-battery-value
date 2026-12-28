@@ -28,7 +28,9 @@ for a home battery like a warehouse with a moving average price:
 | Battery | **one combined power sensor** with sign (positive = charging or the reverse), **or** separate charge / discharge sensors (power W/kW or energy counters kWh) |
 | Feed-in tariff | fixed value in EUR/kWh, optionally a sensor (overrides the fixed value) |
 | Efficiency | round trip (charge + discharge), default 92 % |
+| PV generation | optional PV power (W/kW) or generation counter (kWh). Charging from PV can then never exceed what the PV system produced in the same period (no PV charging at night, even if the grid sensor is noisy) |
 | Capacity + SOC sensor | optional; keeps the calculated stored energy in sync with the SOC, the average price is preserved |
+| Use measured efficiency | optional; replaces the efficiency setting with the efficiency measured from your own data (see below) |
 | Initial price | optional; price of the energy already in the battery at start (otherwise the current price) |
 
 Everything can be changed later with *Configure*.
@@ -45,6 +47,7 @@ Everything can be changed later with *Configure*.
 | Savings from battery | EUR, cumulative (value − cost) |
 | Charged from grid / from PV / Discharged | kWh, cumulative |
 | Average grid charging price / Average discharge value | ct/kWh, cumulative |
+| Measured efficiency (round trip) | % over the last 30 days, needs capacity + SOC sensor |
 | … (today / this month / this year) | period values, see below |
 
 ### Daily, monthly and yearly values
@@ -77,6 +80,19 @@ days_to_show: 365
 
 Example: 1 kWh is charged for 15 ct (≈ 0.96 kWh arrive in storage) and 0.92 kWh are discharged in the evening at
 32 ct → value ≈ €0.29, cost €0.15, savings ≈ €0.14.
+
+### Measured efficiency
+
+With **capacity and SOC sensor** configured, the integration computes the real round-trip efficiency of your battery
+from the energy balance of the last 30 days: charged energy (AC), discharged energy (AC) and the change of the stored
+energy (SOC × capacity) between the start and the end of the window. The sensor *Measured efficiency (round trip)*
+appears as soon as at least 15 kWh were charged in the window (attributes show the window and the energy). If
+*Use measured efficiency* is enabled, this value replaces the configured efficiency in all calculations; it is limited
+to 60 – 100 % and the configured value is used until enough data exists.
+
+The measured value includes everything between the two sensors: conversion losses, standby consumption of the
+inverter, and the inaccuracy of the sensors and of the SOC. It is therefore usually a few percent below the
+manufacturer's figure, which is exactly what matters for your savings.
 
 ## Accuracy and limitations
 

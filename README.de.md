@@ -28,7 +28,9 @@ Sie führt für einen Heimspeicher Buch wie ein Lager mit gleitendem Durchschnit
 | Batterie | **ein kombinierter Leistungssensor** mit Vorzeichen (positiv = Laden oder umgekehrt), **oder** getrennte Lade-/Entlade-Sensoren (Leistung W/kW oder Zähler kWh) |
 | Einspeisevergütung | fester Wert in EUR/kWh, optional ein Sensor (überschreibt den festen Wert) |
 | Wirkungsgrad | Round-Trip (Laden + Entladen), Standard 92 % |
+| PV-Erzeugung | optional: PV-Leistung (W/kW) oder Erzeugungszähler (kWh). Die PV-Ladung kann dann nie größer sein als die PV-Erzeugung im selben Zeitraum (nachts keine PV-Ladung, auch bei ungenauem Netz-Sensor) |
 | Kapazität + SOC-Sensor | optional; gleicht den berechneten Speicherinhalt laufend an den SOC an, der Durchschnittspreis bleibt erhalten |
+| Gemessenen Wirkungsgrad verwenden | optional; ersetzt die Wirkungsgrad-Einstellung durch den aus den eigenen Daten gemessenen Wert (siehe unten) |
 | Startpreis | optional; Preis des anfangs vorhandenen Speicherinhalts (sonst aktueller Preis) |
 
 Alle Angaben lassen sich später über *Konfigurieren* ändern.
@@ -45,6 +47,7 @@ Alle Angaben lassen sich später über *Konfigurieren* ändern.
 | Ersparnis durch Batterie | EUR, kumuliert (Gegenwert − Kosten) |
 | Geladen aus Netz / aus PV / Entladen | kWh, kumuliert |
 | Durchschnittlicher Netzladepreis / Entladewert | ct/kWh, kumuliert |
+| Gemessener Wirkungsgrad (Round-Trip) | % über die letzten 30 Tage, braucht Kapazität + SOC-Sensor |
 | … (heute / Monat / Jahr) | Zeitraumwerte, siehe unten |
 
 ### Tages-, Monats- und Jahreswerte
@@ -76,6 +79,19 @@ days_to_show: 365
 
 Beispiel: 1 kWh wird für 15 ct geladen (≈ 0,96 kWh kommen im Speicher an) und abends bei 32 ct mit 0,92 kWh entladen →
 Gegenwert ≈ 0,29 €, Kosten 0,15 €, Ersparnis ≈ 0,14 €.
+
+### Gemessener Wirkungsgrad
+
+Sind **Kapazität und SOC-Sensor** eingetragen, berechnet die Integration den tatsächlichen Round-Trip-Wirkungsgrad
+deiner Batterie aus der Energiebilanz der letzten 30 Tage: geladene Energie (AC), entladene Energie (AC) und die
+Änderung der gespeicherten Energie (SOC × Kapazität) zwischen Beginn und Ende des Fensters. Der Sensor
+*Gemessener Wirkungsgrad (Round-Trip)* erscheint, sobald im Fenster mindestens 15 kWh geladen wurden (Attribute zeigen
+Fenster und Energiemengen). Ist *Gemessenen Wirkungsgrad verwenden* aktiv, ersetzt dieser Wert in allen Berechnungen den
+eingestellten Wirkungsgrad. Er wird auf 60 – 100 % begrenzt, bis genug Daten vorliegen gilt der eingestellte Wert.
+
+Der gemessene Wert enthält alles zwischen den beiden Sensoren: Wandlungsverluste, Standby-Verbrauch des Wechselrichters
+sowie die Ungenauigkeit der Sensoren und des SOC. Er liegt deshalb meist einige Prozent unter der Herstellerangabe, und
+genau das ist für deine Ersparnis maßgeblich.
 
 ## Genauigkeit und Grenzen
 

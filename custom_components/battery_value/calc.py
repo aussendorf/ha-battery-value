@@ -43,6 +43,7 @@ class Ledger:
     worth_out: float = 0.0  # EUR value (avoided grid import), cumulative
     initialized: bool = field(default=False)
     periods: dict = field(default_factory=dict)  # day/month/year: baseline values
+    snapshots: list = field(default_factory=list)  # daily snapshots for the measured efficiency
 
     @property
     def avg_price(self) -> float:
@@ -65,9 +66,10 @@ class Ledger:
             "discharged": self.discharged,
         }
 
-    def roll(self, today: date) -> None:
+    def roll(self, today: date, soc_kwh: float | None = None) -> None:
         """Start a new period (day, month, year) when the period changes."""
         cum = self.cumulative()
+        self._snapshot(today, soc_kwh)
         for per in PERIODS:
             key = period_key(per, today)
             entry = self.periods.get(per)
@@ -83,6 +85,59 @@ class Ledger:
                 entry.update(
                     key=key, start=period_start(per, today).isoformat(), base=dict(cum)
                 )
+
+    def _snapshot(self, today: date, soc_kwh: float | None) -> None:
+        """Keep one snapshot per day (cumulative AC energy in/out and the SOC energy)."""
+        iso = today.isoformat()
+        snap = {
+            "date": iso,
+            "in": self.charged_grid + self.charged_pv,
+            "out": self.discharged,
+            "soc": soc_kwh,
+        }
+        if self.snapshots and self.snapshots[-1]["date"] == iso:
+            if self.snapshots[-1].get("soc") is None and soc_kwh is not None:
+                self.snapshots[-1]["soc"] = soc_kwh
+            return
+        self.snapshots.append(snap)
+        del self.snapshots[:-70]
+
+    def measured_efficiency(
+        self,
+        today: date,
+        soc_kwh: float | None,
+        window_days: int = 30,
+        min_in_kwh: float = 15.0,
+    ) -> dict | None:
+        """Round-trip efficiency from real data, or None if there is not enough data.
+
+        Energy balance on the internal side (one-way efficiency eta for charge and discharge):
+        eta * E_in - E_out / eta = dS  ->  eta = (dS + sqrt(dS^2 + 4 E_in E_out)) / (2 E_in)
+        with E_in / E_out the AC energy charged / discharged and dS the change of the stored
+        energy (SOC x capacity) in the window.
+        """
+        if soc_kwh is None:
+            return None
+        oldest = None
+        for snap in self.snapshots:
+            age = (today - date.fromisoformat(snap["date"])).days
+            if age <= window_days and snap.get("soc") is not None:
+                oldest = snap
+                break
+        if oldest is None:
+            return None
+        e_in = (self.charged_grid + self.charged_pv) - oldest["in"]
+        e_out = self.discharged - oldest["out"]
+        if e_in < min_in_kwh or e_out <= 0:
+            return None
+        d_s = soc_kwh - oldest["soc"]
+        eta = (d_s + sqrt(d_s * d_s + 4 * e_in * e_out)) / (2 * e_in)
+        return {
+            "round_trip": eta * eta,
+            "charged_kwh": e_in,
+            "discharged_kwh": e_out,
+            "days": (today - date.fromisoformat(oldest["date"])).days,
+        }
 
     def period_value(self, per: str, measure: str) -> float:
         entry = self.periods.get(per)

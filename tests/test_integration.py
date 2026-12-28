@@ -183,3 +183,68 @@ async def test_stored_energy_never_exceeds_capacity(hass: HomeAssistant):
     for i in range(1, 241):  # 2 h at 3 kW = 6 kWh > capacity
         await tr._tick(now + timedelta(seconds=30 * i))
     assert tr.values()["stored"] <= 5.12 + 1e-9
+
+
+async def test_pv_sensor_caps_pv_charging(hass: HomeAssistant):
+    """With a PV sensor reading 0 W (night) there can be no PV charging, even if the grid sensor is wrong."""
+    hass.states.async_set("sensor.pv", "0", {"unit_of_measurement": "W"})
+    entry = await _setup(hass)
+    # add the PV sensor to the running tracker (config path is tested via the options flow below)
+    from custom_components.battery_value.tracker import FlowReader
+
+    tr = entry.runtime_data
+    tr.pv = FlowReader("sensor.pv")
+    hass.states.async_set("sensor.batt", "3000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.grid", "0", {"unit_of_measurement": "W"})  # broken/stale grid sensor
+    now = dt_util.utcnow()
+    for i in range(1, 121):
+        await tr._tick(now + timedelta(seconds=30 * i))
+    v = tr.values()
+    assert v["charged_pv"] < 0.01 and v["charged_grid"] > 2.5, v
+    # daytime: PV produces 3 kW, no grid import -> PV charging
+    hass.states.async_set("sensor.pv", "3000", {"unit_of_measurement": "W"})
+    t0 = now + timedelta(seconds=30 * 121)
+    for i in range(0, 121):
+        await tr._tick(t0 + timedelta(seconds=30 * i))
+    assert tr.values()["charged_pv"] > 2.0
+
+
+async def test_pv_sensor_in_flow_and_measured_efficiency(hass: HomeAssistant):
+    from datetime import date
+
+    entry = await _setup(hass)
+    r = await hass.config_entries.options.async_init(entry.entry_id)
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"price_entity": "sensor.price", "grid_mode": "combined", "batt_mode": "combined"}
+    )
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"grid_entity": "sensor.grid", "grid_positive_is_import": True}
+    )
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"batt_entity": "sensor.batt", "batt_positive_is_charge": True}
+    )
+    hass.states.async_set("sensor.pv", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.soc", "50", {"unit_of_measurement": "%"})
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"],
+        {
+            "feed_in_fixed": 0.117,
+            "efficiency": 92.0,
+            "capacity_kwh": 5.12,
+            "soc_entity": "sensor.soc",
+            "pv_entity": "sensor.pv",
+            "use_measured_efficiency": True,
+        },
+    )
+    assert r["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    tr = entry.runtime_data  # reloaded entry
+    assert tr.pv is not None and tr.cfg["use_measured_efficiency"] is True
+    # fake a month of data: 100 kWh in, 82 kWh out, SOC unchanged -> round trip 82 %
+    led = tr.ledger
+    today = dt_util.as_local(dt_util.utcnow()).date()
+    led.snapshots = [{"date": (today - timedelta(days=20)).isoformat(), "in": 0.0, "out": 0.0, "soc": 2.56}]
+    led.charged_grid, led.discharged = 100.0, 82.0
+    await tr._tick(dt_util.utcnow())
+    assert abs(tr.values()["measured_efficiency"] - 82.0) < 0.5
+    assert abs(tr.eta - 0.82**0.5) < 0.01  # measured value is used for the calculation

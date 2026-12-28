@@ -25,7 +25,9 @@ from .const import (
     CONF_GRID_POSITIVE_IS_IMPORT,
     CONF_INITIAL_PRICE,
     CONF_PRICE_ENTITY,
+    CONF_PV_ENTITY,
     CONF_SOC_ENTITY,
+    CONF_USE_MEASURED_EFF,
     DEFAULT_EFFICIENCY,
     DEFAULT_FEED_IN,
     DOMAIN,
@@ -135,7 +137,13 @@ class _Steps:
     async def async_step_settings(self, user_input=None) -> ConfigFlowResult:
         d = {**self._defaults(), **self._data}
         if user_input is not None:
-            for key in (CONF_FEED_IN_ENTITY, CONF_SOC_ENTITY, CONF_CAPACITY, CONF_INITIAL_PRICE):
+            for key in (
+                CONF_FEED_IN_ENTITY,
+                CONF_SOC_ENTITY,
+                CONF_CAPACITY,
+                CONF_INITIAL_PRICE,
+                CONF_PV_ENTITY,
+            ):
                 if key not in user_input:
                     self._data.pop(key, None)
             self._data.update(user_input)
@@ -156,6 +164,10 @@ class _Steps:
                 ): number(50, 100, 0.5, "%"),
                 _opt(CONF_CAPACITY, d): number(0.1, 1000, 0.01, "kWh"),
                 _opt(CONF_SOC_ENTITY, d): SENSOR,
+                _opt(CONF_PV_ENTITY, d): SENSOR,
+                vol.Required(
+                    CONF_USE_MEASURED_EFF, default=d.get(CONF_USE_MEASURED_EFF, False)
+                ): sel.BooleanSelector(),
                 _opt(CONF_INITIAL_PRICE, d): number(-100, 100, 0.1, "ct/kWh"),
             }
         )

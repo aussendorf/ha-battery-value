@@ -111,3 +111,37 @@ def test_clamp_keeps_average_price():
     near(led.avg_price, 0.20)
     led.clamp(10.0)  # no effect below capacity
     near(led.stored, 5.12)
+
+
+def test_measured_efficiency_balanced():
+    from datetime import date
+
+    led = Ledger()
+    led.roll(date(2026, 1, 1), 2.0)  # first snapshot: SOC 2 kWh
+    led.charged_grid, led.discharged = 100.0, 82.0  # 82 % round trip, SOC unchanged
+    est = led.measured_efficiency(date(2026, 1, 20), 2.0)
+    near(est["round_trip"], 0.82, 1e-9)
+    near(est["days"], 19)
+
+
+def test_measured_efficiency_accounts_for_soc_change():
+    from datetime import date
+
+    led = Ledger()
+    led.roll(date(2026, 1, 1), 0.5)
+    # 100 kWh in, 80 kWh out, battery now holds 4 kWh more than at the start:
+    # eta*100 - 80/eta = 4  ->  eta ~ 0.9318 (round trip ~ 0.868)
+    led.charged_grid, led.discharged = 100.0, 80.0
+    est = led.measured_efficiency(date(2026, 1, 10), 4.5)
+    eta = est["round_trip"] ** 0.5
+    near(eta * 100 - 80 / eta, 4.0, 1e-9)
+
+
+def test_measured_efficiency_needs_data():
+    from datetime import date
+
+    led = Ledger()
+    led.roll(date(2026, 1, 1), 1.0)
+    led.charged_grid, led.discharged = 5.0, 4.0  # too little throughput
+    assert led.measured_efficiency(date(2026, 1, 5), 1.0) is None
+    assert led.measured_efficiency(date(2026, 1, 5), None) is None  # SOC unknown

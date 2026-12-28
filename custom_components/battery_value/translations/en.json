@@ -50,7 +50,9 @@
           "efficiency": "Round-trip efficiency",
           "capacity_kwh": "Battery capacity (optional)",
           "soc_entity": "SOC sensor in % (optional)",
-          "initial_price_ct": "Initial price of stored energy (optional)"
+          "initial_price_ct": "Initial price of stored energy (optional)",
+          "pv_entity": "PV generation (optional, W/kW or kWh)",
+          "use_measured_efficiency": "Use the measured efficiency for the calculation"
         }
       }
     },
@@ -154,6 +156,9 @@
       },
       "discharged_year": {
         "name": "Discharged (this year)"
+      },
+      "measured_efficiency": {
+        "name": "Measured efficiency (round trip)"
       }
     }
   },
@@ -208,7 +213,9 @@
           "efficiency": "Round-trip efficiency",
           "capacity_kwh": "Battery capacity (optional)",
           "soc_entity": "SOC sensor in % (optional)",
-          "initial_price_ct": "Initial price of stored energy (optional)"
+          "initial_price_ct": "Initial price of stored energy (optional)",
+          "pv_entity": "PV generation (optional, W/kW or kWh)",
+          "use_measured_efficiency": "Use the measured efficiency for the calculation"
         }
       },
       "init": {

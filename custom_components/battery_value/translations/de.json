@@ -50,7 +50,9 @@
           "efficiency": "Wirkungsgrad Laden+Entladen",
           "capacity_kwh": "Batteriekapazität (optional)",
           "soc_entity": "SOC-Sensor in % (optional)",
-          "initial_price_ct": "Startpreis des Speicherinhalts (optional)"
+          "initial_price_ct": "Startpreis des Speicherinhalts (optional)",
+          "pv_entity": "PV-Erzeugung (optional, W/kW oder kWh)",
+          "use_measured_efficiency": "Gemessenen Wirkungsgrad für die Berechnung verwenden"
         }
       }
     },
@@ -109,7 +111,9 @@
           "efficiency": "Wirkungsgrad Laden+Entladen",
           "capacity_kwh": "Batteriekapazität (optional)",
           "soc_entity": "SOC-Sensor in % (optional)",
-          "initial_price_ct": "Startpreis des Speicherinhalts (optional)"
+          "initial_price_ct": "Startpreis des Speicherinhalts (optional)",
+          "pv_entity": "PV-Erzeugung (optional, W/kW oder kWh)",
+          "use_measured_efficiency": "Gemessenen Wirkungsgrad für die Berechnung verwenden"
         }
       },
       "init": {
@@ -219,6 +223,9 @@
       },
       "discharged_year": {
         "name": "Entladen (Jahr)"
+      },
+      "measured_efficiency": {
+        "name": "Gemessener Wirkungsgrad (Round-Trip)"
       }
     }
   }

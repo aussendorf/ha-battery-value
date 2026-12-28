@@ -54,6 +54,7 @@ DESCRIPTIONS = [
     _d("discharged", KWH, ENE, INC, None, 2),
     _d("avg_in_grid", CT, None, MEAS, "mdi:transmission-tower-import"),
     _d("avg_out", CT, None, MEAS, "mdi:transmission-tower-export"),
+    _d("measured_efficiency", "%", None, MEAS, "mdi:percent-circle-outline", 1),
 ]
 
 # Period sensors (day/month/year). Grid/PV charging is disabled by default.
@@ -117,6 +118,16 @@ class BatteryValueSensor(SensorEntity):
 
     @property
     def extra_state_attributes(self):
+        if self.entity_description.key == "measured_efficiency":
+            eff = self._tracker._eff
+            if not eff:
+                return None
+            return {
+                "window_days": eff["days"],
+                "charged_kwh": round(eff["charged_kwh"], 2),
+                "discharged_kwh": round(eff["discharged_kwh"], 2),
+                "used_for_calculation": bool(self._tracker.cfg.get("use_measured_efficiency")),
+            }
         per = self._period
         if not per:
             return None
